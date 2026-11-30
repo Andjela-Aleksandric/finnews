@@ -51,6 +51,8 @@ const PL = {
   outlets: [["izvor", "izvora", "izvora"], ["outlet", "outlets"]],
   days: [["dan", "dana", "dana"], ["day", "days"]],
   ideas: [["predlog", "predloga", "predloga"], ["idea", "ideas"]],
+  positions: [["pozicija", "pozicije", "pozicija"], ["position", "positions"]],
+  points: [["tačka", "tačke", "tačaka"], ["point", "points"]],
 };
 export function plural(n, key, lang) {
   const f = PL[key];

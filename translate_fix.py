@@ -7,12 +7,29 @@
 import os
 import re
 
-TR_VERSION = "13"
+TR_VERSION = "14"
 
 _EN = [
+    # reklamna napomena sa sajtova (nije deo vesti)
+    (r"\s*This (?:post|article) may contain links from our sponsors and affiliates,? and [\w .&-]+ may receive compensation for actions taken through them\.?", ""),
+    # skraćenice sa tačkama Google lomi ("U.S-om."), pa ih pišemo bez tačaka
+    (r"\bU\.S\.(?=$)", "US."), (r"\bU\.S\.(?!\w)", "US"), (r"\bU\.K\.(?!\w)", "UK"), (r"\bE\.U\.(?!\w)", "EU"),
+    # složenice sa crticom ostajale su neprevedene ("Moscow-led", "US-backed", "Amsterdam-based")
+    (r"\b((?-i:[A-Z])[\w&.]*)-(backed|led|owned|run|funded|controlled|sponsored) ((?-i:[a-z]+))\b", r"\3 \2 by \1"),
+    (r"\b((?-i:[A-Z])[\w&.]*)-(?:based|born|listed|headquartered)\b", r"\1"),
+    (r"\b((?-i:[A-Z])[\w&.]*)-(backed|led|owned|run|funded|controlled|sponsored)\b", r"\2 by \1"),
+    (r"\b(AI|tech|crypto|energy|defen[cs]e|chip)-(related|linked|exposed|focused|heavy) ((?-i:[a-z]+))\b", r"\3 \2 to \1"),
+    (r"\b(AI|tech|crypto|energy|defen[cs]e|chip)-(related|linked|exposed|focused|heavy)\b", r"\2 to \1"),
+    (r"\b(\w+)-denied ((?-i:[a-z]+))\b", r"\2 without \1"),
+    (r"\bMEPs\b", "members of the European Parliament"), (r"\bMEP\b", "member of the European Parliament"),
+    (r"^Opinion\s*[|:]\s*", "Opinion: "),
+    # idiomi koji su prevođeni doslovno ("dobio čizme", "najveća trgovina", "pol pozicija")
+    (r"\bgot the boot\b", "was dropped"), (r"\bgets the boot\b", "is dropped"), (r"\b(?:hottest|hot) trade\b", "most popular trade"),
+    (r"\bpole position\b", "the lead"), (r"\bhammer blows?\b", "heavy defeats"), (r"\bbull run\b", "long rise in stock prices"),
+    (r"\bset the table\b", "prepare the ground"), (r"\btop pick\b", "favorite stock"),
     # "AI-driven correction/rally" ostajalo je neprevedeno
     (r"\bAI[- ]driven (correction|selloff|sell-off|rally|slump|rout|boom)\b", r"\1 driven by artificial intelligence stocks"),
-    (r"\bAI[- ]driven\b", "driven by artificial intelligence"),
+    (r"\bAI[- ]driven\b", "AI"),
     # inflacija i kamate
     (r"\bhotter[- ]than[- ]expected\b", "higher-than-expected"), (r"\bcooler[- ]than[- ]expected\b", "lower-than-expected"),
     (r"\bhot (CPI|PCE|inflation (?:data|reading|report|print|figures?)|jobs (?:data|report|number)|payrolls?|prints?|readings?|wage growth|data)\b", r"higher-than-expected \1"),
@@ -82,8 +99,14 @@ def simplify_en(text):
         return text
     out = sentence_case(text)
     for p, r in _EN:
-        out = p.sub(lambda m, r=r: _keep_case(m.group(0), m.expand(r)), out)
+        # veliko početno slovo zamene samo na početku rečenice (unutar rečenice veliko slovo nosi ime, npr. "Moscow-led")
+        out = p.sub(lambda m, r=r: _keep_case(m.group(0), m.expand(r)) if _at_start(m) else m.expand(r), out)
     return out
+
+
+def _at_start(m):
+    before = m.string[:m.start()].rstrip()
+    return not before or before[-1] in ".!?:\"“(\n"
 
 
 def _keep_case(src, rep):
@@ -124,8 +147,45 @@ _SR = [
     (r"\bhladnij(i|a|e|ih|im|u|om|oj)? od očekivan", lambda m: "niž" + (m.group(1) or "i") + " od očekivan"),
     (r"\bvruć(a|e|u|om|oj) inflacij", r"visok\1 inflacij"), (r"\bVol Strit\b", "Wall Street"), (r"\bVolstrit\b", "Wall Street"),
     (r"\bbikov(i|a)\b", "optimisti"), (r"\bmedved(i|a)\b", "pesimisti"),
+    # ijekavica i hrvatske reči koje su promakle
+    (r"\bpredsjedni", "predsedni"), (r"\bčovječ", "čoveč"), (r"mjeseč", "meseč"), (r"\bljevičar", "levičar"), (r"\bdesničar", "desničar"),
+    (r"\bprocjen", "procen"), (r"\bdoživjel", "doživel"), (r"\bvijest", "vest"), (r"\bsjever", "sever"), (r"\bgdje\b", "gde"),
+    (r"\bovdje\b", "ovde"), (r"\bdjeca\b", "deca"), (r"\bdjec", "dec"), (r"\brješenj", "rešenj"), (r"\bmjer(a|e|u|om|ama)\b", r"mer\1"),
+    (r"\bsedmic(a|e|u|om|i)\b", r"nedelj\1"), (r"\bsedmičn", "nedeljn"), (r"\btjedn", "nedeljn"),
+    # mediji i berze koje je prevod prepisao fonetski
+    (r"\bBi-Bi-Si(?:-\w+)?\b", "BBC"), (r"\bSi-En-En\b", "CNN"), (r"\bDov\b(?= Jones|,| i | industrij)", "Dow"),
+    (r"\bFlivheel\b", "Flywheel"), (r"\bDžefris\b", "Jefferies"),
+    # ostaci reklamne napomene u već prevedenim tekstovima
+    (r"\s*Ovaj post (?:može da sadrži|može sadržati|može sadržavati) linkove (?:naših )?sponzora i (?:filijala|partnera),? a [\w .&-]+ (?:može da dobije|može dobiti) nadoknadu za (?:radnje|akcije) preduzete preko njih\.?", ""),
+    (r"^Opinion\s*\|\s*", "Mišljenje: "), (r"^Mišljenje\s*\|\s*", "Mišljenje: "),
+    (r"\bakcij(e|a|ama) AI-(?:linked|related)\w*", r"akcij\1 kompanija iz oblasti veštačke inteligencije"), (r"\bAI-(?:linked|related|driven)\w*", "AI"),
 ]
 _SR = [(re.compile(p, re.I) if not isinstance(p, re.Pattern) else p, r) for p, r in _SR]
+
+
+# kompanije čije ime se završava na -a su u srpskom ženskog roda: "Nvidia je objavila", "Tesla je pala"
+_FEM_NAMES = r"Nvidia|Nvidija|NVIDIA|Tesla|Toyota|Honda|Nokia|Mazda|Kia|Ambarella|Ambarela|Moderna|Lada|Skoda|Škoda|Tata|Mediobanca"
+_FEM_ORG = re.compile(rf"\b({_FEM_NAMES})(\s+(?:je|nije|bi|takođe je|je takođe|je u \w+)?\s*)(\w+?(?:io|ao|eo|uo))\b")
+_FEM_IRREG = {"rekao": "rekla", "pao": "pala", "opao": "opala", "porastao": "porasla", "rastao": "rasla", "mogao": "mogla",
+              "otišao": "otišla", "došao": "došla", "našao": "našla", "izašao": "izašla", "ušao": "ušla", "prešao": "prešla",
+              "smanjio": "smanjila", "dao": "dala", "prodao": "prodala", "stao": "stala", "počeo": "počela", "uzeo": "uzela"}
+
+
+def _fem_participle(w):
+    low = w.lower()
+    if low in _FEM_IRREG:
+        r = _FEM_IRREG[low]
+    elif low.endswith(("šao", "kao")):
+        return w
+    elif low.endswith("io") or low.endswith("eo") or low.endswith("ao") or low.endswith("uo"):
+        r = low[:-1] + "la"
+    else:
+        return w
+    return r[:1].upper() + r[1:] if w[:1].isupper() else r
+
+
+def _fem_org(m):
+    return m.group(1) + m.group(2) + _fem_participle(m.group(3))
 
 
 def polish_sr(text):
@@ -134,6 +194,7 @@ def polish_sr(text):
     out = text
     for p, r in _SR:
         out = p.sub(lambda m, r=r: _keep_case(m.group(0), r(m) if callable(r) else m.expand(r)), out)
+    out = _FEM_ORG.sub(_fem_org, out)
     out = re.sub(r"\bNev Iork\b", "Njujork", out)
     out = re.sub(r"\b(AP|Fox|CBS|NBC|ABC|Sky|BBC|Yahoo) Nevs\b", r"\1 News", out)
     out = re.sub(r"\bvisoku inflacij", "visoku inflacij", out)
@@ -330,6 +391,9 @@ _GEN_NOUNS = re.compile(r"^(akcij|deonic|administracij|vlad|kabinet|izjav|odluk|
                         r"osnivač|vlasni|portparol|strategij|ponud|preuzimanj|spajanj|kupovin|vrednost|cen|tržišn|izveštaj|"
                         r"zarad|poslovanj|proizvod|čip|model|tim|analitičar|ekonomist|investitor|akcionar|deo|udeo|pad|rast|"
                         r"sedišt|fabri|servis|platform|uprav|odbor|predsednik|ministar|guverner|tim|rukovodstv|vest|tvrdnj)\w*$", re.I)
+_TITLE = re.compile(r"^(direktor|šef|osnivač|suosnivač|vlasni[kc]|portparol|analitičar|ekonomist|investitor|akcionar|predsedni[kc]|"
+                    r"ministr|ministar|guverner|premijer|kancelar|lider|zameni[kc]|general|milijarder|menadžer|bankar|kongresmen|senator|"
+                    r"ambasador|izaslani[kc]|strateg|urednik|novinar|profesor|poslanik|guverner|komesar)\w*$")
 _OK_SUFFIX = {"a", "u", "om", "em", "e", "i", "ov", "ova", "ovu", "ove", "ovo", "ovog", "ovom", "ovim", "ovih", "ovi"}
 
 
@@ -357,6 +421,10 @@ def _decline(name, case):
             return w[:-1] + {"a": "e", "u": "i", "om": "om", "e": "e", "i": "i"}.get(case, "a") if is_last else w
         if w.endswith("ia") and len(w) > 3:  # Nvidia -> Nvidije, Nvidiji, Nvidijom
             return w[:-1] + "j" + {"a": "e", "u": "i", "om": "om", "e": "e", "i": "i"}.get(case, "a") if is_last else w
+        if w[-1] == "u" and len(w) > 3 and w[-2] not in "aeiou":  # Netanyahu -> Netanyahua, Netanyahuom
+            return w + {"a": "a", "u": "u", "om": "om", "em": "om", "e": "a", "i": "u"}.get(case, "a") if is_last else w
+        if w[-1] in "y" and len(w) > 2 and w[-2] not in _VOWELS:  # Sarkozy -> Sarkozyja, Sarkozyju, Sarkozyjem
+            return w + "j" + {"a": "a", "u": "u", "om": "em", "em": "em", "e": "a", "i": "u"}.get(case, "a") if is_last else w
         if w[-1] == "e" and w[-2] not in _VOWELS and (w in KNOWN_ORGS or name in KNOWN_ORGS):  # nemo e: Apple-a, Google-om
             return w + "-" + ("a" if case == "e" else "u" if case == "i" else case) if is_last else w
         if w[-1] in _VOWELS:
@@ -393,6 +461,11 @@ def restore_names(text, names, lang="sr"):
         prev = before[-1] if before else ""
         if prev.lower() in _CASE_BY_PREP:
             return _decline(name, _CASE_BY_PREP[prev.lower()])
+        title = _TITLE.match(prev.lower()) if prev else None
+        if title:  # zvanje ispred imena određuje padež svojim nastavkom: "predsednik X" (nominativ), "predsednika X-a", "sa predsednikom X-om"
+            low = prev.lower()
+            case = "om" if low.endswith(("om", "em")) else "u" if low.endswith("u") else "a" if low.endswith(("a", "e")) else None
+            return _decline(name, case) if case else name
         if prev and _GEN_NOUNS.match(prev.lower()):
             return _decline(name, "a")
         return name

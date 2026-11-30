@@ -15,7 +15,7 @@ export function AiDigest({ digest, items, onRef, titleOf, note, defaultOpen = fa
   if (!digest || !digest.en || !digest.en.length) return null;
   const pts = (lang === "en" ? digest.en : digest.sr) || digest.en;
   if (!open) return <div className="mb-4"><AiToggle open={false} onClick={() => setOpen(true)} label={lang === "en" ? "AI overview of the period" : "AI pregled perioda"}
-    sub={`${pts.length} ${lang === "en" ? "points with sources" : "tačke sa izvorima"}`} /></div>;
+    sub={`${countOf(pts.length, "points", lang)} ${lang === "en" ? "with sources" : "sa izvorima"}`} /></div>;
   return (
     <div className="ai-digest mb-5">
       <div className="mb-2 flex items-center gap-2">
@@ -93,7 +93,7 @@ export function PortfolioNewsOverview({ companies = [] }) {
   const label = lang === "en" ? "AI overview of portfolio news" : "AI pregled vesti za portfolio";
   if (!withNews.length) return null;
   if (!open) return <AiToggle open={false} onClick={() => setOpen(true)} label={label}
-    sub={lang === "en" ? `${withNews.length} positions · last 7 days` : `${withNews.length} pozicija · poslednjih 7 dana`} />;
+    sub={`${countOf(withNews.length, "positions", lang)} · ${lang === "en" ? "last 7 days" : "poslednjih 7 dana"}`} />;
   return <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="ai-digest mb-4 p-4 md:p-5">
     <button type="button" onClick={() => setOpen(false)} className="ai-badge mb-3" aria-expanded="true"><Sparkles size={12} />{label} ×</button>
     <div className="space-y-4">

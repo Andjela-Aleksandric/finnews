@@ -357,6 +357,14 @@ def run_local_ai(con):
     # evropskim berzama imaju prednost, jer se njihovi tickers razlikuju od
     # američkih simbola za istu kompaniju (npr. ABEA.DE i GOOGL).
     company_priority = {ticker: i for i, (ticker, _name) in enumerate(eu.EU_WATCHLIST)}
+    # pozicije iz portfolija i lista praćenja idu pre svih ostalih, jer se njihov pregled prikazuje u portfoliju
+    try:
+        import portfolio
+        mine = [t.upper() for t in portfolio.tickers(con)] + [t.upper() for t, _ in stocks.watchlist()]
+    except Exception:  # noqa: BLE001
+        mine = []
+    for i, t in enumerate(dict.fromkeys(mine)):
+        company_priority[t] = -1000 + i
     company_groups = []
     for ticker, pool in by_ticker.items():
         try:
