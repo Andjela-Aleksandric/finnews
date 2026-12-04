@@ -9,7 +9,7 @@ import { Card, Chip, Empty, Segmented, SectionTitle, Select, Skeleton, Tabs } fr
 import { TabPanel } from "../components/ui";
 import { AiDigest, FindingCard, FindingText, findingsIn } from "../components/Summary";
 
-function PaperRow({ p, i }) {
+export function PaperRow({ p, i }) {
   const { lang } = useLang();
   const [open, setOpen] = useState(false);
   const finding = p.f && (p.f[lang] || p.f.sr || p.f.en);

@@ -7,6 +7,17 @@ import { themeTrend } from "../lib/sections";
 import { NewsRow, useApp } from "./News";
 import { AiToggle, Card, Empty } from "./ui";
 
+// Reference posle prvih `nb` vesti su raniji kontekst (RAG): starije srodne vesti iz arhive od 6 meseci.
+export const isOlderRef = (digest, r) => !!(digest && digest.nb && r > digest.nb);
+export const refTip = (digest, r, title, lang) => (isOlderRef(digest, r) ? (lang === "en" ? "Earlier: " : "Ranije: ") + title : title);
+const refCls = (digest, r) => cls("ai-ref", isOlderRef(digest, r) && "ai-ref-old");
+const usesOlder = (digest, pts) => !!(digest && digest.nb && (pts || []).some((p) => [...String(p).matchAll(/\[(\d+)\]/g)].some((m) => +m[1] > digest.nb)));
+function OlderNote({ digest, pts, lang }) {
+  if (!usesOlder(digest, pts)) return null;
+  return <p className="mt-2 px-3 text-[11px] text-cream-500"><span className="ai-ref ai-ref-old ml-0 mr-1.5" aria-hidden="true">n</span>
+    {lang === "en" ? "Dashed numbers lead to earlier related stories from the 6-month archive." : "Isprekidani brojevi vode do ranijih srodnih vesti iz arhive od 6 meseci."}</p>;
+}
+
 // pregled perioda koji je napisao besplatan lokalni AI; [1][3] su vesti na koje se tačka oslanja (klik ih otvara)
 export function AiDigest({ digest, items, onRef, titleOf, note, defaultOpen = false }) {
   const { lang } = useLang();
@@ -36,12 +47,13 @@ export function AiDigest({ digest, items, onRef, titleOf, note, defaultOpen = fa
             <span className="w-6 shrink-0 pt-0.5 font-display text-xl font-bold italic text-gold-500/80 transition group-hover:text-cream-50">{i + 1}</span>
             <div className="min-w-0 text-[15px] leading-snug text-cream-100 transition-colors group-hover:text-cream-50">
               <span className="link-u">{text}</span>
-              {linked.map(([r, it]) => <button type="button" key={r} onClick={(e) => { e.stopPropagation(); open(it); }} className="ai-ref"
-                data-tip={titleOf ? titleOf(it) : itTitle(it, lang)} aria-label={titleOf ? titleOf(it) : itTitle(it, lang)}>{r}</button>)}
+              {linked.map(([r, it]) => <button type="button" key={r} onClick={(e) => { e.stopPropagation(); open(it); }} className={refCls(digest, r)}
+                data-tip={refTip(digest, r, titleOf ? titleOf(it) : itTitle(it, lang), lang)} aria-label={refTip(digest, r, titleOf ? titleOf(it) : itTitle(it, lang), lang)}>{r}</button>)}
             </div>
           </motion.li>;
         })}
       </ol>
+      <OlderNote digest={digest} pts={pts} lang={lang} />
     </div>
   );
 }
@@ -53,7 +65,7 @@ export function NewsBrief({ digest, items = [], label, sub }) {
   const app = useApp();
   const [open, setOpen] = useState(false);
   const points = (lang === "en" ? digest?.en : digest?.sr) || digest?.en || [];
-  const itemMap = Object.fromEntries(items.map((item) => [item.id, item]));
+  const itemMap = Object.fromEntries([...(digest?.bg || []), ...items].map((item) => [item.id, item]));
   if (!items.length) return null;
   if (!open) return <AiToggle open={false} onClick={() => setOpen(true)} label={label || (lang === "en" ? "AI news overview" : "AI pregled vesti")}
     sub={sub || (lang === "en" ? "Last 7 days" : "Poslednjih 7 dana")} />;
@@ -71,13 +83,14 @@ export function NewsBrief({ digest, items = [], label, sub }) {
             <span>{text}{refs.map((ref) => {
               const id = digest?.ids?.[ref - 1];
               const item = id && itemMap[id];
-              return item ? <button key={ref} type="button" onClick={() => app.open(item)} className="ai-ref" data-tip={item.t} aria-label={item.t}>{ref}</button> : null;
+              return item ? <button key={ref} type="button" onClick={() => app.open(item)} className={refCls(digest, ref)} data-tip={refTip(digest, ref, itTitle(item, lang), lang)} aria-label={refTip(digest, ref, itTitle(item, lang), lang)}>{ref}</button> : null;
             })}</span>
           </li>;
         })}
       </ol> : <p className="text-sm leading-relaxed text-cream-300">
         {lang === "en" ? "The AI overview is not available yet. It appears after the next data refresh when enough company news is available." : "AI pregled još nije dostupan. Pojaviće se nakon sledećeg osvežavanja podataka, kada bude dovoljno vesti o kompaniji."}
       </p>}
+      <OlderNote digest={digest} pts={points} lang={lang} />
       <p className="mt-3 text-xs text-cream-500">{lang === "en" ? "Based on available news. Check the linked articles for context." : "Pregled je zasnovan na dostupnim vestima. Otvori povezane članke za širi kontekst."}</p>
     </motion.div>
   );
@@ -99,7 +112,7 @@ export function PortfolioNewsOverview({ companies = [] }) {
     <div className="space-y-4">
       {withNews.map((company) => {
         const points = (lang === "en" ? company.digest?.en : company.digest?.sr) || company.digest?.en || [];
-        const allItems = Object.fromEntries(company.recentItems.map((item) => [item.id, item]));
+        const allItems = Object.fromEntries([...(company.digest?.bg || []), ...company.recentItems].map((item) => [item.id, item]));
         return <section key={company.ticker} className="border-t border-white/10 pt-3 first:border-0 first:pt-0">
           <h4 className="mb-2 font-semibold text-cream-50">{company.name} <span className="ml-1 font-mono text-xs font-normal text-cream-400">{company.ticker}</span></h4>
           {points.length ? <ol className="space-y-2">
@@ -109,7 +122,7 @@ export function PortfolioNewsOverview({ companies = [] }) {
               return <li key={index} className="flex gap-2 text-sm leading-relaxed text-cream-100">
                 <span className="font-mono text-gold-400">{index + 1}.</span><span>{text}{refs.map((ref) => {
                   const item = allItems[company.digest?.ids?.[ref - 1]];
-                  return item ? <button key={ref} type="button" onClick={() => app.open(item)} className="ai-ref" data-tip={item.t} aria-label={item.t}>{ref}</button> : null;
+                  return item ? <button key={ref} type="button" onClick={() => app.open(item)} className={refCls(company.digest, ref)} data-tip={refTip(company.digest, ref, itTitle(item, lang), lang)} aria-label={refTip(company.digest, ref, itTitle(item, lang), lang)}>{ref}</button> : null;
                 })}</span>
               </li>;
             })}
@@ -262,7 +275,7 @@ export function StrategyBriefing({ strategy, items }) {
                 const refs = [...x.matchAll(/\[(\d+)\]/g)].map((m) => +m[1]);
                 const text = x.replace(/\s*\[\d+\]/g, "").trim();
                 return <li key={i} className="text-[14px] leading-snug text-cream-100">{text}
-                  {refs.map((r) => { const it = items && items[cur.ids[r - 1]]; return it && <button type="button" key={r} onClick={() => app.open(it)} className="ai-ref" data-tip={itTitle(it, lang)} aria-label={itTitle(it, lang)}>{r}</button>; })}
+                  {refs.map((r) => { const it = items && items[cur.ids[r - 1]]; return it && <button type="button" key={r} onClick={() => app.open(it)} className={refCls(cur, r)} data-tip={refTip(cur, r, itTitle(it, lang), lang)} aria-label={refTip(cur, r, itTitle(it, lang), lang)}>{r}</button>; })}
                 </li>;
               })}
             </ul>

@@ -956,6 +956,8 @@ main .grid > * { min-width: 0; }
 .ai-badge { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .15rem .55rem; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #ffc2d3; background: var(--wine-soft); border: 1px solid var(--wine-edge); }
 .ai-ref { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.25rem; margin-left: .3rem; padding: 0 .3rem; border-radius: 6px; font-size: 11px; font-weight: 700; color: #ffc2d3; background: rgba(110, 18, 48, .45); border: 1px solid rgba(200, 80, 115, .35); vertical-align: 1px; transition: background-color .2s ease, color .2s ease, transform .2s ease; }
 .ai-ref:hover { background: var(--wine-soft-hover); color: #fffbf6; transform: translateY(-1px); }
+/* raniji kontekst iz arhive (RAG): isprekidan okvir, bez ispune */
+.ai-ref.ai-ref-old { background: transparent; border-style: dashed; color: #e6b3c2; }
 
 /* nalaz studije: glavna ideja + zaključak */
 .finding-part { display: flex; flex-direction: column; gap: .2rem; }

@@ -26,5 +26,6 @@ Primenjuju se automatski u kodu (`translate_fix.py`, `site_build._polish_all`) i
 
 ## Ostalo
 - Nema plaćenih API-ja. Prevod je besplatan Google, AI je lokalni Ollama model u GitHub Actions.
+- Pretraga po smislu (RAG, `rag.py`): isti višejezični model (paraphrase-multilingual-MiniLM-L12-v2) računa vektore vesti i studija pri osvežavanju (fastembed, tabela `emb`) i vektor upita u pregledaču (transformers.js). U AI preglede ulaze ranije srodne vesti iz arhive od 6 meseci, numerisane posle aktuelnih (`nb` = broj aktuelnih) i prikazane isprekidanim brojem. Pretraga u Arhivi ne šalje upit na server.
 - `personal_seed.json` (portfolio) se nikad ne objavljuje. Tokeni i ključevi se ne dele.
 - Gde je relevantno, napomena da aplikacija nije finansijski savet.

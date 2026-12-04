@@ -37,6 +37,11 @@ jobs:
           path: .data
           key: finnews-db-${{ github.run_id }}
           restore-keys: finnews-db-
+      - name: Keš modela za pretragu po smislu
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-multilingual-minilm-v1
       - name: Keš lokalnog AI modela
         uses: actions/cache@v4
         with:
@@ -65,6 +70,8 @@ jobs:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           FINNEWS_OLLAMA_MODEL: qwen3.5:4b
           LOCAL_AI_BUDGET: "1080"
+          FASTEMBED_CACHE_PATH: /home/runner/.cache/fastembed
+          RAG_BUDGET: "300"
         run: python site_build.py
       - name: Sačuvaj bazu
         if: always()

@@ -98,26 +98,53 @@ def good_point(p):
     return len(body) > 25 and not _BAD_POINT.search(body) and not _VERB_START.match(body)
 
 
-def digest(label, items, _retry=True):
-    """Pregled perioda: 3-5 tačaka, svaka sa brojevima vesti na koje se oslanja ([1], [3])."""
+_BG_RULE = ("Items under EARLIER CONTEXT are older stories found by similarity. Use one only when it clearly explains how a current "
+            "item continues or changes an earlier development, and cite it too. Every bullet must be mainly about the current items. ")
+
+
+def _background_rows(start, background, width=300):
+    if not background:
+        return []
+    rows = ["", "EARLIER CONTEXT (older items, background only):"]
+    for j, it in enumerate(background, start):
+        rows.append(f"[{j}] ({it.get('date', '')}) {it['title']} - {re.sub(r'\s+', ' ', it.get('text') or '')[:width]}")
+    return rows
+
+
+def _current_only(points, n):
+    """Tačka koja se oslanja samo na raniji kontekst ne opisuje period, pa se izostavlja."""
+    out = []
+    for p in points:
+        refs = [int(r) for r in re.findall(r"\[(\d+)\]", p)]
+        if refs and all(r > n for r in refs):
+            continue
+        out.append(p)
+    return out
+
+
+def digest(label, items, _retry=True, background=None):
+    """Pregled perioda: 3-5 tačaka, svaka sa brojevima vesti na koje se oslanja ([1], [3]).
+    background: starije srodne vesti (RAG), numerisane posle aktuelnih."""
     rows = []
     for i, it in enumerate(items, 1):
         rows.append(f"[{i}] {it['title']} - {re.sub(r'\s+', ' ', it.get('text') or '')[:420]}")
+    rows += _background_rows(len(items) + 1, background)
     raw = gen(f"Below are the most important financial news items for {label}. Write 3 to 5 short bullet points that together "
               "explain what happened and why it matters for markets, the economy or investors. Merge items about the same event. "
               "Each bullet is one or two complete sentences. The first sentence must start with its subject: the person, company, "
               "institution or market it is about (for example 'The Federal Reserve ...', 'Nvidia ...', 'Oil prices ...'). Never "
               "start with a verb and never write 'This article' or 'The item'. Simply leave out items that are not about finance, "
               "business or the economy, and never mention that something is unrelated. Do not number the bullets. "
-              f"Each bullet ends with the numbers of the items it is based on, like [1] or [2][4]. {_RULES}\n"
-              'Answer as JSON: {"points": ["...", "..."]}\n\n' + "\n".join(rows), max_tokens=460, json_mode=True)
+              f"Each bullet ends with the numbers of the items it is based on, like [1] or [2][4]. {_BG_RULE if background else ''}{_RULES}\n"
+              'Answer as JSON: {"points": ["...", "..."]}\n\n' + "\n".join(rows), max_tokens=460, json_mode=True,
+              ctx=8192 if background else 4096)
     try:
         pts = [_sentence(x) for x in json.loads(raw).get("points", []) if str(x).strip()]
     except ValueError:
         return []
-    pts = [p for p in pts if p and 25 < len(p) < 600 and good_point(p)][:5]
+    pts = _current_only([p for p in pts if p and 25 < len(p) < 600 and good_point(p)], len(items))[:5]
     if len(pts) < 2 and _retry and time_left() > 90:
-        return digest(label, items, _retry=False)
+        return digest(label, items, _retry=False, background=background)
     return pts
 
 
@@ -163,10 +190,11 @@ def research_digest(label, papers, _retry=True):
 STRATEGY_KEYS = ("regime", "risks", "opportunities", "watch")
 
 
-def strategist(label, items):
+def strategist(label, items, background=None):
     """Pregled za investitora: stanje tržišta, rizici, prilike i šta pratiti, svaka tačka sa brojevima vesti [n].
-    Samo činjenice iz vesti, bez preporuka za kupovinu ili prodaju."""
+    Samo činjenice iz vesti, bez preporuka za kupovinu ili prodaju. background: starije srodne vesti (RAG)."""
     rows = [f"[{i}] {it['title']} - {re.sub(r'\s+', ' ', it.get('text') or '')[:520]}" for i, it in enumerate(items, 1)]
+    rows += _background_rows(len(items) + 1, background)
     raw = gen(f"You are a senior multi-asset portfolio strategist writing a short internal briefing for {label}. Using ONLY the news "
               "items below, answer as JSON with these keys:\n"
               '"regime": one or two sentences on the current market environment (rates, inflation, growth, risk appetite) as the items describe it,\n'
@@ -175,7 +203,7 @@ def strategist(label, items):
               '"watch": 2 or 3 sentences, each an upcoming event, number or decision to monitor and why it matters.\n'
               "Every sentence starts with its subject (a market, an asset, a company, an institution), never with a verb, and ends "
               "with the numbers of the items it is based on, like [2] or [1][4]. Do not recommend buying or selling. If the items do "
-              f"not support a key, return an empty list for it. {_RULES}\n\n" + "\n".join(rows), max_tokens=700, json_mode=True, ctx=8192)
+              f"not support a key, return an empty list for it. {_BG_RULE if background else ''}{_RULES}\n\n" + "\n".join(rows), max_tokens=700, json_mode=True, ctx=8192)
     try:
         d = json.loads(raw)
     except ValueError:
@@ -189,5 +217,5 @@ def strategist(label, items):
         v = d.get(k) or []
         v = [v] if isinstance(v, str) else v
         pts = [_sentence(x) for x in v if isinstance(x, str) and x.strip()]
-        out[k] = [p for p in pts if 25 < len(p) < 500 and good_point(p)][:3]
+        out[k] = _current_only([p for p in pts if 25 < len(p) < 500 and good_point(p)], len(items))[:3]
     return out if out.get("regime") and sum(len(out.get(k) or []) for k in ("risks", "opportunities", "watch")) >= 3 else {}

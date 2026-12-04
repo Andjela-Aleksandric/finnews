@@ -6,3 +6,5 @@ googlenewsdecoder>=0.1.6
 pypdf>=4.0
 yfinance>=0.2.40
 deep-translator>=1.11
+fastembed>=0.5
+numpy>=1.26

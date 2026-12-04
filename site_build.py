@@ -201,6 +201,7 @@ def refresh(con):
         build_briefs(con)
     except Exception as ex:  # noqa: BLE001
         log("! sažeci vesti:", ex)
+    embed_news(con)
     try:
         run_local_ai(con)
         build_briefs(con)  # prevod novih AI sažetaka na srpski
@@ -299,6 +300,34 @@ def brief_map(con, ids):
     return out
 
 
+SEARCH_SEGS = []  # (fajl, ključ niza, id-jevi istim redom kao u fajlu) za indeks pretrage po smislu
+
+
+def embed_news(con):
+    """Vektori za pretragu po smislu i širi kontekst AI pregleda. Najnovije vesti prve, u vremenskom budžetu."""
+    try:
+        import rag
+        if not rag.available():
+            log("pretraga po smislu: fastembed nije instaliran - preskačem")
+            return
+        rows = db.query_items(con, start_iso=iso(now() - timedelta(days=185)), order="date", limit=200000)
+        done, left = rag.embed_missing(con, [(r["id"], rag.doc_text(r["title"], r.get("summary"))) for r in rows],
+                                       budget=int(os.environ.get("RAG_BUDGET", "300")))
+        log(f"pretraga po smislu: {done} novih vektora, preostalo {left}")
+    except Exception as ex:  # noqa: BLE001
+        log("! vektori za pretragu:", ex)
+
+
+def _rows_by_ids(con, ids):
+    ids = list(ids)
+    out = {}
+    for k in range(0, len(ids), 800):
+        part = ids[k:k + 800]
+        for r in con.execute("SELECT * FROM items WHERE id IN (%s)" % ",".join("?" * len(part)), part):
+            out[r["id"]] = dict(r)
+    return [out[i] for i in ids if i in out]
+
+
 def run_local_ai(con):
     """Besplatan lokalni AI: pregledi perioda po sekcijama, sažeci vesti i nalazi studija (u vremenskom budžetu)."""
     import hashlib
@@ -312,6 +341,33 @@ def run_local_ai(con):
     rows = db.query_items(con, start_iso=iso(t0 - timedelta(days=31)), exclude_categories=[RESEARCH], order="date", limit=20000)
     briefs = brief_map(con, [r["id"] for r in rows])
     max_age = {1: 2, 7: 6, 30: 24}
+    stats["kontekst"] = 0
+    older = []
+    try:
+        import rag
+        if rag.available() and len(rag.index(con)[0]):
+            older = db.query_items(con, start_iso=iso(t0 - timedelta(days=180)), exclude_categories=[RESEARCH], order="date", limit=200000)
+    except Exception as ex:  # noqa: BLE001
+        log("! raniji kontekst:", ex)
+
+    def background(anchor, before, cats=None, ticker=None, k=3, min_sim=0.5):
+        """RAG: starije srodne vesti iz arhive od 6 meseci, kao raniji kontekst za pregled."""
+        if not older:
+            return []
+        cand = [r for r in older if r["published"] < before and (r["category"] in cats if cats else True)
+                and (not ticker or (r.get("ticker") or "").upper() == ticker)]
+        try:
+            found = [r for r, _ in rag.related(con, [x["id"] for x in anchor], cand, k=k, min_sim=min_sim)]
+        except Exception as ex:  # noqa: BLE001
+            log("! raniji kontekst:", ex)
+            return []
+        if found:
+            stats["kontekst"] += 1
+            if stats["kontekst"] == 1:
+                log("  primer ranijeg konteksta:", [(r["published"][:10], r["title"][:70]) for r in found])
+        bb = brief_map(con, [r["id"] for r in found])
+        return [dict(r, _ai={"title": r["title"], "text": bb.get(r["id"], {}).get("en") or r.get("summary") or "",
+                             "date": r["published"][:10]}) for r in found]
     # 1) pregledi perioda za sekcije (najvredniji deo, idu prvi)
     for p in (1, 7, 30):
         for sec, cats in SECTIONS.items():
@@ -322,7 +378,7 @@ def run_local_ai(con):
             top, _ = dedupe(pool, 8)
             if len(top) < 3:
                 continue
-            h = hashlib.md5(("v2|" + "|".join(x["id"] for x in top)).encode()).hexdigest()[:12]
+            h = hashlib.md5(("v3|" + "|".join(x["id"] for x in top)).encode()).hexdigest()[:12]
             key = f"ai_digest_{sec}_{p}"
             try:
                 old = json.loads(db.get_meta(con, key) or "{}")
@@ -332,15 +388,17 @@ def run_local_ai(con):
             if not stale and (old.get("h") == h or (old.get("at") and now() - datetime.fromisoformat(old["at"]) < timedelta(hours=max_age[p]))):
                 continue
             items = [{"title": x["title"], "text": (briefs.get(x["id"], {}).get("en") or x.get("summary") or "")} for x in top]
+            bg = background(top, a, cats=cats)
             try:
-                pts = local_ai.digest(f"the last {p} day" + ("s" if p > 1 else ""), items)
+                pts = local_ai.digest(f"the last {p} day" + ("s" if p > 1 else ""), items, background=[x["_ai"] for x in bg])
             except Exception as ex:  # noqa: BLE001
                 log("! lokalni AI pregled:", ex)
                 continue
             if not pts:
                 continue
             sr = [_cap(t) for t, _ in ai._free_translate([(x, "") for x in pts], "sr")]
-            db.set_meta(con, key, json.dumps({"h": h, "at": iso(now()), "ids": [x["id"] for x in top], "en": pts, "sr": sr, "v": __import__("translate_fix").TR_VERSION}, ensure_ascii=False))
+            db.set_meta(con, key, json.dumps({"h": h, "at": iso(now()), "ids": [x["id"] for x in top + bg], "nb": len(top), "en": pts, "sr": sr,
+                                              "v": __import__("translate_fix").TR_VERSION}, ensure_ascii=False))
             if not stats["pregledi"]:
                 log(f"  primer AI pregleda ({sec}, {p} d): {sr[:2]}")
             stats["pregledi"] += 1
@@ -382,14 +440,15 @@ def run_local_ai(con):
         if not top:
             continue
         ids = [x["id"] for x in top]
-        h = hashlib.md5(("company-news-7d-v1|" + "|".join(ids)).encode()).hexdigest()[:12]
+        h = hashlib.md5(("company-news-7d-v2|" + "|".join(ids)).encode()).hexdigest()[:12]
         key = f"ai_company_news_7d_{ticker}"
         if old.get("h") == h:
             continue
         company_attempts += 1
         digest_items = [{"title": x["title"], "text": briefs.get(x["id"], {}).get("en") or x.get("summary") or ""} for x in top]
+        bg = background(top, cutoff, ticker=ticker, min_sim=0.45)
         try:
-            pts = local_ai.digest("the last 7 days for " + ticker, digest_items)
+            pts = local_ai.digest("the last 7 days for " + ticker, digest_items, background=[x["_ai"] for x in bg])
         except Exception as ex:  # noqa: BLE001
             log("! AI pregled vesti kompanije:", ticker, ex)
             continue
@@ -400,7 +459,8 @@ def run_local_ai(con):
         refs = ["".join(re.findall(r"\[\d+\]", point)) for point in pts]
         translated = ai._free_translate([(point, "") for point in plain], "sr")
         sr = [_cap((translated[i][0] if i < len(translated) else "") or plain[i]) + (" " + refs[i] if refs[i] else "") for i in range(len(plain))]
-        db.set_meta(con, key, json.dumps({"h": h, "at": iso(now()), "days": 7, "ids": ids, "count": len(top), "en": pts, "sr": sr,
+        db.set_meta(con, key, json.dumps({"h": h, "at": iso(now()), "days": 7, "ids": ids + [x["id"] for x in bg], "nb": len(top),
+                                          "count": len(top), "en": pts, "sr": sr,
                                           "v": __import__("translate_fix").TR_VERSION}, ensure_ascii=False))
         stats["pregledi_kompanija"] += 1
     # 1a) pregled za investitora (stanje tržišta, rizici, prilike, šta pratiti) za 1 i 7 dana, iz finansija i kompanija
@@ -413,7 +473,7 @@ def run_local_ai(con):
         top, _ = dedupe(pool, 10)
         if len(top) < 4:
             continue
-        h = hashlib.md5(("s1|" + "|".join(x["id"] for x in top)).encode()).hexdigest()[:12]
+        h = hashlib.md5(("s2|" + "|".join(x["id"] for x in top)).encode()).hexdigest()[:12]
         key = f"ai_strategy_{p}"
         try:
             old = json.loads(db.get_meta(con, key) or "{}")
@@ -422,8 +482,9 @@ def run_local_ai(con):
         if old.get("h") == h or (old.get("at") and now() - datetime.fromisoformat(old["at"]) < timedelta(hours=age)):
             continue
         items = [{"title": x["title"], "text": (briefs.get(x["id"], {}).get("en") or x.get("summary") or "")} for x in top]
+        bg = background(top, a, cats=SECTIONS["fin"] + SECTIONS["comp"], k=4)
         try:
-            st = local_ai.strategist(f"the last {p} day" + ("s" if p > 1 else ""), items)
+            st = local_ai.strategist(f"the last {p} day" + ("s" if p > 1 else ""), items, background=[x["_ai"] for x in bg])
         except Exception as ex:  # noqa: BLE001
             log("! lokalni AI strategija:", ex)
             continue
@@ -434,7 +495,8 @@ def run_local_ai(con):
         sr = {}
         for (k, _), t in zip(flat, srt):
             sr.setdefault(k, []).append(t)
-        db.set_meta(con, key, json.dumps({"h": h, "at": iso(now()), "ids": [x["id"] for x in top], "en": st, "sr": sr, "model": local_ai.MODEL}, ensure_ascii=False))
+        db.set_meta(con, key, json.dumps({"h": h, "at": iso(now()), "ids": [x["id"] for x in top + bg], "nb": len(top), "en": st, "sr": sr,
+                                          "model": local_ai.MODEL}, ensure_ascii=False))
         stats["strategija"] += 1
         log(f"  AI pregled za investitora ({p} d): {srt[:2]}")
     try:
@@ -582,6 +644,8 @@ def ai_digests(con):
                 continue
             if d.get("en"):
                 out.setdefault(sec, {})[str(p)] = {"en": d["en"], "sr": d.get("sr") or d["en"], "ids": d.get("ids", []), "at": d.get("at")}
+                if d.get("nb"):
+                    out[sec][str(p)]["nb"] = d["nb"]
     return out
 
 
@@ -622,12 +686,15 @@ def export_news(con):
     recent = [r for r in rows if r["published"] >= recent_cut]
     briefs = brief_map(con, [r["id"] for r in recent])
     size = dump("news/recent.json", [compact(r, trs, full, briefs=briefs) for r in recent])
+    SEARCH_SEGS.clear()
+    SEARCH_SEGS.append(("news/recent.json", None, [r["id"] for r in recent]))
     months = {}
     for r in rows:
         if r["published"] < recent_cut:
             months.setdefault(r["published"][:7], []).append(r)
     for m, lst in months.items():
         dump(f"news/{m}.json", [compact(r, trs, full, lean=True) for r in lst])
+        SEARCH_SEGS.append((f"news/{m}.json", None, [r["id"] for r in lst]))
     log(f"vesti: {len(recent)} skorašnjih ({size // 1024} KB), {len(months)} meseci arhive")
 
     # sažeci perioda po sekcijama
@@ -655,6 +722,8 @@ def export_news(con):
             st = {}
         if st.get("en"):
             strategy[p] = {"en": st["en"], "sr": st.get("sr") or st["en"], "ids": st.get("ids", []), "at": st.get("at"), "model": st.get("model")}
+            if st.get("nb"):
+                strategy[p]["nb"] = st["nb"]
             digests.setdefault("_strategy", {})[p] = {"ids": st.get("ids", [])}
     for sec_d in digests.values():
         for d in sec_d.values():
@@ -819,7 +888,12 @@ def export_stocks(con):
         except ValueError:
             news_digest = {}
         if news_digest.get("en") and news_digest.get("ids"):
-            d["ai_news"] = {k: news_digest[k] for k in ("en", "sr", "ids", "count", "at") if k in news_digest}
+            d["ai_news"] = {k: news_digest[k] for k in ("en", "sr", "ids", "count", "at", "nb") if k in news_digest}
+            old_ids = news_digest["ids"][news_digest.get("nb") or len(news_digest["ids"]):]
+            if old_ids:  # raniji kontekst (RAG): starije vesti nisu u skorašnjem fajlu, pa idu uz pregled
+                bg_rows = _rows_by_ids(con, old_ids)
+                btr, bfull = tr_map(con, old_ids), full_ids(con, old_ids)
+                d["ai_news"]["bg"] = [compact(x, btr, bfull) for x in bg_rows]
         if rk:
             d["score"] = rk["score"]
             d["region"] = rk.get("region")
@@ -947,7 +1021,24 @@ def export_research(con):
         if d.get("en"):
             rdig[str(p)] = {"en": [_cap(x) for x in d["en"]], "sr": [_cap(x) for x in (d.get("sr") or d["en"])], "ids": d.get("ids", []), "at": d.get("at")}
     dump("research.json", {"papers": out, "topics": topics, "classics": classics, "digests": rdig})
+    try:
+        import rag
+        if rag.available():
+            done, left = rag.embed_missing(con, [(p["id"], rag.doc_text(p["t"], p.get("ab"))) for p in out], budget=120)
+            log(f"pretraga po smislu, studije: {done} novih vektora, preostalo {left}")
+        SEARCH_SEGS.append(("research.json", "papers", [p["id"] for p in out]))
+    except Exception as ex:  # noqa: BLE001
+        log("! vektori studija:", ex)
     log(f"radovi: {len(out)}")
+
+
+def export_search(con):
+    """Indeks za pretragu po smislu u pregledaču: bitovi znaka vektora, istim redom kao vesti i studije u JSON fajlovima."""
+    import rag
+    if not rag.available() or not SEARCH_SEGS:
+        return
+    total, missing = rag.export_index(con, SEARCH_SEGS, OUT)
+    log(f"indeks pretrage po smislu: {total} dokumenata, bez vektora još {missing}")
 
 
 def export_meta(con):
@@ -997,7 +1088,7 @@ def main():
     if "--export-only" not in sys.argv:
         refresh(con)
     OUT.mkdir(parents=True, exist_ok=True)
-    for step in (export_news, export_stocks, export_research, export_meta):
+    for step in (export_news, export_stocks, export_research, export_search, export_meta):
         try:
             step(con)
         except Exception as ex:  # noqa: BLE001
