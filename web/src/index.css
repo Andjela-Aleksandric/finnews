@@ -1052,3 +1052,12 @@ body { background:#080708; background-image:radial-gradient(ellipse 70% 48% at 1
 #root main :is(.spot,.pop,.research-entry,.info-tile,.idea-card,.sector-row,.topic-row):hover :is(.stat-label,.kicker) { letter-spacing:inherit; }
 #root .lift-item:hover,#root .idea-card:hover { translate:none; box-shadow:none; }
 #root a:not(.btn):hover { color:#f1d8d9; text-decoration-color:rgba(241,216,217,.45); }
+
+
+/* Diskretan hover bez svetlosnih odsjaja i senki. Fokus tastature ostaje vidljiv. */
+#root :is(a,button,[role="button"],.spot,.pop,.research-entry,.info-tile,.idea-card,.sector-row,.topic-row,.metric-front,.score-weight,.ai-digest,.btn,.btn-ghost,.flip-btn,.chip,.dropdown-trigger):hover {
+  box-shadow:none !important;
+  filter:none !important;
+}
+#root :is(.spot,.pop,.research-entry):not(.glow-border):hover::after { opacity:0 !important; animation:none !important; }
+#root .glow-border:hover::after { display:none !important; }
