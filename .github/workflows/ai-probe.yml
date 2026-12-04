@@ -15,8 +15,9 @@ jobs:
         with: {path: .data, key: finnews-db-none, restore-keys: finnews-db-}
       - run: pip install -q fastembed numpy
       - env: {FINNEWS_DATA: .data}
-        run: python probe/emb_py.py
+        run: python probe/emb_py.py | grep -v items
       - run: |
-          npm i -s @huggingface/transformers@3 >/dev/null 2>&1
-          node probe/emb_js.mjs
+          npm init -y >/dev/null
+          npm i --no-audit --no-fund @huggingface/transformers@3.7.5 2>&1 | tail -5
+          node probe/emb_js.mjs 2>&1
           du -sh ~/.cache/huggingface node_modules/@huggingface/transformers/.cache 2>/dev/null || true

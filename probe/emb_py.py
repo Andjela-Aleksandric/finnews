@@ -10,8 +10,8 @@ print("sim fed sr-en", round(float(v[0] @ v[1]), 3), "nvda sr-en", round(float(v
 con = sqlite3.connect(os.path.join(os.environ.get("FINNEWS_DATA", ".data"), "news.db"))
 since = (datetime.now(timezone.utc) - timedelta(days=185)).isoformat()
 n = con.execute("SELECT COUNT(*) FROM items WHERE published >= ?", (since,)).fetchone()[0]
-print("items 185d:", n, " papers:", con.execute("SELECT COUNT(*) FROM papers").fetchone()[0])
-rows = con.execute("SELECT title, summary FROM items WHERE published >= ? ORDER BY published DESC LIMIT 2000", (since,)).fetchall()
+
+rows = []
 docs = [f"{a}. {(b or '')[:300]}" for a, b in rows]
-t = time.time(); e = list(m.embed(docs, batch_size=64)); dt = time.time() - t
-print(f"embed {len(docs)} docs: {dt:.1f}s -> {len(docs)/dt:.0f}/s")
+
+
