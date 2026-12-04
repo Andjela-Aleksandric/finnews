@@ -7,7 +7,7 @@ t = time.time(); m = TextEmbedding("sentence-transformers/paraphrase-multilingua
 v = np.array(list(m.embed(SENT))); v /= np.linalg.norm(v, axis=1, keepdims=True)
 json.dump(v.tolist(), open("probe/py.json", "w"))
 print("sim fed sr-en", round(float(v[0] @ v[1]), 3), "nvda sr-en", round(float(v[2] @ v[3]), 3), "fed-pie", round(float(v[0] @ v[5]), 3))
-con = sqlite3.connect(os.path.join(os.environ.get("FINNEWS_DATA", ".data"), "finnews.db"))
+con = sqlite3.connect(os.path.join(os.environ.get("FINNEWS_DATA", ".data"), "news.db"))
 since = (datetime.now(timezone.utc) - timedelta(days=185)).isoformat()
 n = con.execute("SELECT COUNT(*) FROM items WHERE published >= ?", (since,)).fetchone()[0]
 print("items 185d:", n, " papers:", con.execute("SELECT COUNT(*) FROM papers").fetchone()[0])
