@@ -18,6 +18,6 @@ jobs:
         run: python probe/emb_py.py | grep -v items
       - run: |
           npm init -y >/dev/null
-          npm i --no-audit --no-fund @huggingface/transformers@3.7.5 2>&1 | tail -5
+          npm i --no-audit --no-fund --ignore-scripts @huggingface/transformers@3.7.5 2>&1 | grep -E "error|added" | head -8
           node probe/emb_js.mjs 2>&1
           du -sh ~/.cache/huggingface node_modules/@huggingface/transformers/.cache 2>/dev/null || true
