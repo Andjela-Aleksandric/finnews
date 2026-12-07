@@ -1,7 +1,6 @@
 .venv/
 __pycache__/
 *.pyc
-widgets/swiftbar/
 personal_seed.json
 web/node_modules/
 web/dist/

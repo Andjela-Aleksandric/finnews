@@ -47,7 +47,11 @@ class PrivacyAndCleanupTests(unittest.TestCase):
             self.assertNotIn("personal_seed.json", src, f"{fname} must not reference personal_seed.json")
 
     def test_legacy_streamlit_files_removed(self):
-        for rel in ("app.py", "styles.py", ".streamlit", "widgets", "Dockerfile", "requirements.txt", "install.sh", "share.sh", "deploy_cloud.sh", "swiftbar.sh"):
+        for rel in (
+            "app.py", "styles.py", ".streamlit", "widgets", "Dockerfile", ".dockerignore",
+            "requirements.txt", "install.sh", "uninstall.sh", "share.sh", "deploy_cloud.sh",
+            "swiftbar.sh", "portfolio.py", "cloud_sync.py", "deploy_web.sh", "setup_local_ai.sh",
+        ):
             self.assertFalse((ROOT / rel).exists(), f"Legacy file should be removed: {rel}")
 
     def test_public_exports_exclude_private_or_non_public_tickers(self):
