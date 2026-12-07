@@ -94,12 +94,6 @@
       "primary": "Technology"
     },
     {
-      "ticker": "LCUW.DE",
-      "name": "Amundi MSCI World V UCITS ETF (Acc)",
-      "sector": "Global equity",
-      "primary": "Technology"
-    },
-    {
       "ticker": "SPYI.DE",
       "name": "SPDR MSCI ACWI IMI UCITS ETF (Acc)",
       "sector": "Global equity",
@@ -293,12 +287,6 @@
     {
       "ticker": "IVV",
       "name": "iShares Core S&P 500 ETF",
-      "sector": "US large-cap",
-      "primary": "Technology"
-    },
-    {
-      "ticker": "SPLG",
-      "name": "SPDR Portfolio S&P 500 ETF",
       "sector": "US large-cap",
       "primary": "Technology"
     },

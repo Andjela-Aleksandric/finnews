@@ -73,6 +73,8 @@ jobs:
           FASTEMBED_CACHE_PATH: /home/runner/.cache/fastembed
           RAG_BUDGET: "300"
         run: python site_build.py
+      - name: Provera kvaliteta podataka pre objave
+        run: python data_quality.py --data-dir web/public/data --min-stocks 200 --min-prices 10
       - name: Sačuvaj bazu
         if: always()
         uses: actions/cache/save@v4
@@ -89,7 +91,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
-        run: npm ci && npm run build
+        run: npm ci && npm run typecheck && npm test && npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

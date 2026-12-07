@@ -1,8 +1,10 @@
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
 personal_seed.json
 web/node_modules/
 web/dist/
 .data/
 web/private_texts/
+supabase/.temp/

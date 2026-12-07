@@ -16,12 +16,15 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import ai
+import data_quality
 import db
 import eu
 import fetcher
 import reader
 import signals
 import stocks
+
+DATASET_STATUS = {}
 
 OUT = Path(os.environ.get("OUT", Path(__file__).parent / "web" / "public" / "data"))
 RESEARCH = "Istraživanja"
@@ -79,12 +82,13 @@ def _polish_all(obj):
     return obj
 
 
-def dump(name, obj):
+def dump(name, obj, snapshot=False):
     obj = _polish_all(obj)
     p = OUT / name
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    return p.stat().st_size
+    size = data_quality.atomic_write_json(p, obj)
+    if snapshot:
+        data_quality.save_snapshot(name, obj)
+    return size
 
 
 def dedupe(items, limit):
@@ -673,7 +677,15 @@ def export_news(con):
     recent_cut = iso(t0 - timedelta(days=8))
     recent = [r for r in rows if r["published"] >= recent_cut]
     briefs = brief_map(con, [r["id"] for r in recent])
-    size = dump("news/recent.json", [compact(r, trs, full, briefs=briefs) for r in recent])
+    recent_payload = [compact(r, trs, full, briefs=briefs) for r in recent]
+    if not recent_payload:
+        restored = data_quality.restore_snapshot("news/recent.json", OUT, "RSS & Google News", "nema novih vesti u bazi")
+        restored_p = data_quality.restore_snapshot("periods.json", OUT, "RSS & Google News", "nema novih vesti u bazi")
+        if restored and restored_p:
+            DATASET_STATUS["news"] = restored
+            log("! vesti: prazno, vraćen poslednji ispravan snapshot")
+            return
+    size = dump("news/recent.json", recent_payload, snapshot=bool(recent_payload))
     SEARCH_SEGS.clear()
     SEARCH_SEGS.append(("news/recent.json", None, [r["id"] for r in recent]))
     months = {}
@@ -723,7 +735,16 @@ def export_news(con):
     pb = brief_map(con, needed.keys())
     trs.update(tr_map(con, [k for k in needed if k not in trs]))
     digests.pop("_strategy", None)
-    dump("periods.json", {"periods": periods, "digests": digests, "strategy": strategy, "items": {k: compact(v, trs, full, briefs=pb) for k, v in needed.items()}})
+    news_updated = max((r["published"] for r in recent), default=db.get_meta(con, "last_fetch") or iso(t0))
+    news_prov = data_quality.make_provenance("RSS & Google News", news_updated, stale=not bool(recent))
+    DATASET_STATUS["news"] = news_prov
+    dump("periods.json", {
+        "provenance": news_prov,
+        "periods": periods,
+        "digests": digests,
+        "strategy": strategy,
+        "items": {k: compact(v, trs, full, briefs=pb) for k, v in needed.items()},
+    }, snapshot=bool(recent))
 
 
 def export_texts(con, days=30):
@@ -910,6 +931,9 @@ def export_stocks(con):
                     d[key] = day.isoformat()
         if d.get("earn") and inf.get("isEarningsDateEstimate"):
             d["earn_est"] = True
+        d["source"] = "Yahoo Finance"
+        d["updated_at"] = d.get("date") or iso(now())
+        d["stale"] = data_quality.is_stale_date(d.get("date"))
         out.append(d)
     tw = signals.sector_tailwind(themes)
     th = [{"sr": t["sr"], "en": t["en"], "n": t["n"], "prev": round(t["prev"], 1), "ratio": round(t["ratio"], 2), "why_sr": t["why_sr"],
@@ -920,22 +944,52 @@ def export_stocks(con):
     for t, v in etf_map.items():
         if etf_weights.get(t):
             v["w"] = {k: round(x, 4) for k, x in list(etf_weights[t].items())[:6]}
-    dump("stocks.json", {"stocks": out, "etf_sectors": {t: v for t, v in etf_map.items() if v["p"]}, "themes": th, "tailwind": tw, "sectors_sr": signals.SECTOR_SR, "top20": top[:20], "top25": top,
-                         "theme_names": universe.THEMES, "tiers": universe.TIERS, "tier_size": signals.TIER_SIZE,
-                         "factors": [[k, w, sr, en] for k, w, _, sr, en in stocks.FACTORS]})
+    prices_refreshed = db.get_meta(con, "prices_refreshed") or iso(now())
+    if not out:
+        restored_s = data_quality.restore_snapshot("stocks.json", OUT, "Yahoo Finance", "prazan izvoz akcija")
+        if restored_s:
+            DATASET_STATUS["stocks"] = restored_s
+            log("! akcije: prazno, vraćen poslednji ispravan snapshot")
+        else:
+            DATASET_STATUS["stocks"] = data_quality.make_provenance("Yahoo Finance", prices_refreshed, stale=True, stale_reason="nema podataka o akcijama")
+            dump("stocks.json", {"provenance": DATASET_STATUS["stocks"], "stocks": [], "etf_sectors": {}, "themes": th, "tailwind": tw, "sectors_sr": signals.SECTOR_SR, "top20": [], "top25": [],
+                                 "theme_names": universe.THEMES, "tiers": universe.TIERS, "tier_size": signals.TIER_SIZE,
+                                 "factors": [[k, w, sr, en] for k, w, _, sr, en in stocks.FACTORS]})
+    else:
+        latest_stock_date = max((d.get("date") or "" for d in out), default="")
+        stocks_prov = data_quality.make_provenance("Yahoo Finance", latest_stock_date or prices_refreshed, stale=data_quality.is_stale_date(latest_stock_date))
+        DATASET_STATUS["stocks"] = stocks_prov
+        dump("stocks.json", {"provenance": stocks_prov, "stocks": out, "etf_sectors": {t: v for t, v in etf_map.items() if v["p"]}, "themes": th, "tailwind": tw, "sectors_sr": signals.SECTOR_SR, "top20": top[:20], "top25": top,
+                             "theme_names": universe.THEMES, "tiers": universe.TIERS, "tier_size": signals.TIER_SIZE,
+                             "factors": [[k, w, sr, en] for k, w, _, sr, en in stocks.FACTORS]}, snapshot=True)
     # cene: do 30 godina dnevno za javnu listu hartija, tržišta i kurseve
     tick = set(stocks.price_tickers(con)) | {t for t, _, _ in stocks.MARKETS} | set(stocks.EXTRA_PRICE_SERIES)
     since = (date.today() - timedelta(days=30 * 365)).isoformat()
     prices = {}
     for t in sorted(tick):
-        s = [(r["d"], r["close"]) for r in con.execute("SELECT d, close FROM prices WHERE ticker=? AND d >= ? ORDER BY d", (t, since))]
+        s = [(r["d"], r["close"]) for r in con.execute("SELECT d, close FROM prices WHERE ticker=? AND d >= ? ORDER BY d", (t, since))
+             if r["close"] is not None and r["close"] > 0]
         if s:
             prices[t] = {"d0": s[0][0], "d": [x[0][5:] if i and x[0][:4] == s[i - 1][0][:4] else x[0] for i, x in enumerate(s)],
-                         "c": [float(f"{x[1]:.6g}") for x in s]}
-    sz = dump("prices_all.json", prices)
-    # mali fajl za traku tržišta i kurseve: isključivo javni indeksi, FX i zlato (nikad portfolio)
+                         "c": [float(f"{x[1]:.6g}") for x in s], "src": "Yahoo Finance", "at": s[-1][0]}
     core = {t for t, _, _ in stocks.MARKETS} | set(stocks.EXTRA_PRICE_SERIES)
-    dump("prices.json", {t: v for t, v in prices.items() if t in core})
+    core_prices = {t: v for t, v in prices.items() if t in core}
+    if not prices or not core_prices:
+        restored_all = data_quality.restore_snapshot("prices_all.json", OUT, "Yahoo Finance", "prazne serije cena")
+        restored_core = data_quality.restore_snapshot("prices.json", OUT, "Yahoo Finance", "prazne serije cena")
+        if restored_all and restored_core:
+            DATASET_STATUS["prices"] = restored_core
+            sz = (OUT / "prices_all.json").stat().st_size
+            log("! cene: prazno, vraćen poslednji ispravan snapshot")
+        else:
+            DATASET_STATUS["prices"] = data_quality.make_provenance("Yahoo Finance", prices_refreshed, stale=True, stale_reason="nema serija cena")
+            sz = dump("prices_all.json", prices)
+            dump("prices.json", core_prices)
+    else:
+        latest_price_date = max((v["at"] for v in prices.values()), default="")
+        DATASET_STATUS["prices"] = data_quality.make_provenance("Yahoo Finance", latest_price_date or prices_refreshed, stale=data_quality.is_stale_date(latest_price_date))
+        sz = dump("prices_all.json", prices, snapshot=True)
+        dump("prices.json", core_prices, snapshot=True)
     log(f"akcije: {len(out)}, prilika {sum(1 for x in out if x.get('qual'))}, cene {len(prices)} ({sz // 1024} KB)")
 
 
@@ -1006,7 +1060,16 @@ def export_research(con):
             d = {}
         if d.get("en"):
             rdig[str(p)] = {"en": [_cap(x) for x in d["en"]], "sr": [_cap(x) for x in (d.get("sr") or d["en"])], "ids": d.get("ids", []), "at": d.get("at")}
-    dump("research.json", {"papers": out, "topics": topics, "classics": classics, "digests": rdig})
+    res_updated = db.get_meta(con, "papers_refreshed") or iso(now())
+    if not out:
+        restored_r = data_quality.restore_snapshot("research.json", OUT, "OpenAlex", "prazna lista naučnih radova")
+        if restored_r:
+            DATASET_STATUS["research"] = restored_r
+            log("! radovi: prazno, vraćen poslednji ispravan snapshot")
+            return
+    res_prov = data_quality.make_provenance("OpenAlex", res_updated, stale=not bool(out))
+    DATASET_STATUS["research"] = res_prov
+    dump("research.json", {"provenance": res_prov, "papers": out, "topics": topics, "classics": classics, "digests": rdig}, snapshot=bool(out))
     try:
         import rag
         if rag.available():
@@ -1029,15 +1092,26 @@ def export_search(con):
 
 def export_meta(con):
     mtick = {name: t for t, name, _ in stocks.MARKETS}
-    strip = [{"n": n, "v": v, "ch": c, "dec": d, "t": mtick.get(n)} for n, v, c, d in stocks.market_strip(con)]
+    strip = [
+        {"n": n, "v": v, "ch": c, "dec": d, "t": mtick.get(n), "source": "Yahoo Finance", "updated_at": dt, "stale": data_quality.is_stale_date(dt)}
+        for n, v, c, d, dt in stocks.market_strip(con)
+    ]
     public_tickers = set(stocks.all_tickers(con))
     tk = {r["ticker"]: r["c"] for r in con.execute("SELECT ticker, COUNT(*) c FROM items WHERE ticker IS NOT NULL GROUP BY ticker")
           if r["ticker"] in public_tickers}
-    dump("meta.json", {"generated": iso(now()), "last_fetch": db.get_meta(con, "last_fetch"), "markets": strip,
+    gen_iso = iso(now())
+    datasets = {
+        "news": DATASET_STATUS.get("news") or data_quality.make_provenance("RSS & Google News", db.get_meta(con, "last_fetch") or gen_iso),
+        "stocks": DATASET_STATUS.get("stocks") or data_quality.make_provenance("Yahoo Finance", db.get_meta(con, "prices_refreshed") or gen_iso),
+        "prices": DATASET_STATUS.get("prices") or data_quality.make_provenance("Yahoo Finance", db.get_meta(con, "prices_refreshed") or gen_iso),
+        "research": DATASET_STATUS.get("research") or data_quality.make_provenance("OpenAlex", db.get_meta(con, "papers_refreshed") or gen_iso),
+    }
+    dump("meta.json", {"generated": gen_iso, "last_fetch": db.get_meta(con, "last_fetch"), "markets": strip,
+                       "datasets": datasets,
                        "sources": sorted({f["name"] for f in fetcher.load_feeds() if f.get("enabled", True)}),
                        "watchlist": [[t, n] for t, n in stocks.watchlist()], "ticker_news": tk,
                        "market_list": [[t, n, d] for t, n, d in stocks.MARKETS],
-                       "months": sorted(p.stem for p in (OUT / "news").glob("20*.json"))})
+                       "months": sorted(p.stem for p in (OUT / "news").glob("20*.json"))}, snapshot=True)
 
 
 def push_texts(by_day):
@@ -1065,10 +1139,16 @@ def push_texts(by_day):
 
 
 def main():
+    DATASET_STATUS.clear()
     con = db.connect()
     if "--export-only" not in sys.argv:
         refresh(con)
     OUT.mkdir(parents=True, exist_ok=True)
+    fallbacks = {
+        export_news: [("news/recent.json", "RSS & Google News", "news"), ("periods.json", "RSS & Google News", "news")],
+        export_stocks: [("stocks.json", "Yahoo Finance", "stocks"), ("prices.json", "Yahoo Finance", "prices"), ("prices_all.json", "Yahoo Finance", "prices")],
+        export_research: [("research.json", "OpenAlex", "research")],
+    }
     for step in (export_news, export_stocks, export_research, export_search, export_meta):
         try:
             step(con)
@@ -1076,7 +1156,13 @@ def main():
             import traceback
             traceback.print_exc()
             log(f"! {step.__name__}: {ex}")
-            if step is export_stocks:
+            restored_any = False
+            for rel, src, ds_key in fallbacks.get(step, []):
+                res = data_quality.restore_snapshot(rel, OUT, src, f"{step.__name__}: {ex}")
+                if res:
+                    DATASET_STATUS[ds_key] = res
+                    restored_any = True
+            if step is export_stocks and not restored_any:
                 raise
     try:
         push_texts(export_texts(con))
