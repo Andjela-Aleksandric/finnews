@@ -4,91 +4,42 @@ import hashlib
 import json
 import math
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
-import ai
 import db
 import eu
 
-import universe  # noqa: E402
+PUBLIC_INSTRUMENTS_PATH = Path(__file__).resolve().parent / "public_instruments.json"
 
-ETF_WATCHLIST = [
-    # Popular US-listed broad-market, dividend, international, bond, sector and commodity ETFs.
-    ("SPY", "SPDR S&P 500 ETF Trust"), ("VOO", "Vanguard S&P 500 ETF"), ("IVV", "iShares Core S&P 500 ETF"),
-    ("SPLG", "SPDR Portfolio S&P 500 ETF"), ("QQQ", "Invesco QQQ Trust"), ("QQQM", "Invesco Nasdaq 100 ETF"),
-    ("VTI", "Vanguard Total Stock Market ETF"), ("ITOT", "iShares Core S&P Total US Stock Market ETF"),
-    ("SCHB", "Schwab US Broad Market ETF"), ("VT", "Vanguard Total World Stock ETF"), ("ACWI", "iShares MSCI ACWI ETF"),
-    ("SCHD", "Schwab US Dividend Equity ETF"), ("DGRO", "iShares Core Dividend Growth ETF"),
-    ("VIG", "Vanguard Dividend Appreciation ETF"), ("VYM", "Vanguard High Dividend Yield ETF"),
-    ("VXUS", "Vanguard Total International Stock ETF"), ("VEA", "Vanguard FTSE Developed Markets ETF"),
-    ("VWO", "Vanguard FTSE Emerging Markets ETF"), ("AGG", "iShares Core US Aggregate Bond ETF"),
-    ("BND", "Vanguard Total Bond Market ETF"), ("TLT", "iShares 20+ Year Treasury Bond ETF"),
-    ("IEF", "iShares 7-10 Year Treasury Bond ETF"), ("SHY", "iShares 1-3 Year Treasury Bond ETF"),
-    ("SGOV", "iShares 0-3 Month Treasury Bond ETF"), ("HYG", "iShares iBoxx High Yield Corporate Bond ETF"),
-    ("LQD", "iShares iBoxx Investment Grade Corporate Bond ETF"),
-    ("GLD", "SPDR Gold Shares"), ("IAU", "iShares Gold Trust"), ("SLV", "iShares Silver Trust"),
-    ("SMH", "VanEck Semiconductor ETF"), ("SOXX", "iShares Semiconductor ETF"),
-    ("XLK", "Technology Select Sector SPDR Fund"), ("XLF", "Financial Select Sector SPDR Fund"),
-    ("XLV", "Health Care Select Sector SPDR Fund"), ("XLE", "Energy Select Sector SPDR Fund"),
-    ("XLI", "Industrial Select Sector SPDR Fund"), ("XLY", "Consumer Discretionary Select Sector SPDR Fund"),
-    ("XLP", "Consumer Staples Select Sector SPDR Fund"), ("XLU", "Utilities Select Sector SPDR Fund"),
-    ("XLC", "Communication Services Select Sector SPDR Fund"), ("XLB", "Materials Select Sector SPDR Fund"),
-    ("XBI", "SPDR S&P Biotech ETF"), ("IWM", "iShares Russell 2000 ETF"), ("DIA", "SPDR Dow Jones Industrial Average ETF"),
-    ("ARKK", "ARK Innovation ETF"),
-    # Additional UCITS funds commonly traded in Europe.
-    ("IS3N.DE", "iShares Core MSCI Emerging Markets IMI UCITS ETF"),
-    ("VUAA.DE", "Vanguard S&P 500 UCITS ETF (Acc)"), ("VUSA.DE", "Vanguard S&P 500 UCITS ETF (Dist)"),
-    ("IWDA.AS", "iShares Core MSCI World UCITS ETF"), ("VWRA.L", "Vanguard FTSE All-World UCITS ETF (Acc)"),
-    ("CSPX.L", "iShares Core S&P 500 UCITS ETF (Acc)"), ("EIMI.L", "iShares Core MSCI Emerging Markets IMI UCITS ETF"),
-]
-DEFAULT_WATCHLIST = list(eu.EU_WATCHLIST) + [(t, n) for t, n in ETF_WATCHLIST if t not in {x for x, _ in eu.EU_WATCHLIST}]
-DEFAULT_WATCHLIST += [(u[0], u[1]) for u in universe.UNIVERSE if u[0] not in {t for t, _ in DEFAULT_WATCHLIST}]
-WATCHLIST_VERSION = 3
-ETFS = {t for t, _ in ETF_WATCHLIST} | eu.EU_ETFS
-# Sektorski ETF-ovi dobijaju tematsku oznaku kako bi kombinovani filteri
-# (npr. ETF-ovi + Poluprovodnici) mogli da ih pronađu po izloženosti.
-ETF_THEMES = {
-    "SMH": "semi", "SOXX": "semi",
-    "XLE": "energy", "XLU": "energy",
-    "XLK": "software", "XLC": "software", "XBI": "healthcare",
-    "XLB": "materials",
-}
-ETF_SECTORS = {
-    "SPY": "US large-cap", "VOO": "US large-cap", "IVV": "US large-cap", "SPLG": "US large-cap", "DIA": "US large-cap",
-    "QQQ": "Nasdaq 100", "QQQM": "Nasdaq 100",
-    "VTI": "US total market", "ITOT": "US total market", "SCHB": "US total market",
-    "VT": "Global equity", "ACWI": "Global equity", "IWDA.AS": "Global equity", "VWRA.L": "Global equity",
-    "VXUS": "International equity", "VEA": "Developed markets", "VWO": "Emerging markets", "IS3N.DE": "Emerging markets", "EIMI.L": "Emerging markets",
-    "SCHD": "Dividend", "DGRO": "Dividend", "VIG": "Dividend", "VYM": "Dividend",
-    "AGG": "Bonds", "BND": "Bonds", "TLT": "Government bonds", "IEF": "Government bonds", "SHY": "Government bonds", "SGOV": "Money market", "HYG": "High-yield bonds", "LQD": "Corporate bonds",
-    "GLD": "Gold", "IAU": "Gold", "SLV": "Silver",
-    "SMH": "Semiconductors", "SOXX": "Semiconductors", "XBI": "Biotechnology",
-    "XLK": "Technology", "XLF": "Financials", "XLV": "Healthcare", "XLE": "Energy", "XLI": "Industrials",
-    "XLY": "Consumer discretionary", "XLP": "Consumer staples", "XLU": "Utilities", "XLC": "Communication services", "XLB": "Materials",
-    "IWM": "Small-cap", "ARKK": "Innovation", "VUAA.DE": "US large-cap", "VUSA.DE": "US large-cap", "CSPX.L": "US large-cap",
-}
-# Primarni sektor ETF-a = sektor sa najvećim udelom u fondu (približno; pipeline ga osvežava iz Yahoo podataka).
-# Fondovi obveznica i plemenitih metala nemaju sektor akcija, pa dobijaju svoju klasu imovine.
-_BROAD_TECH = ["SPY", "VOO", "IVV", "SPLG", "QQQ", "QQQM", "VTI", "ITOT", "SCHB", "VT", "ACWI", "IWDA.AS", "VWRA.L",
-               "VWCE.DE", "EUNL.DE", "SXR8.DE", "VUAA.DE", "VUSA.DE", "CSPX.L", "VWO", "IS3N.DE", "EIMI.L", "VIG",
-               "SMH", "SOXX", "XLK", "ARKK"]
-ETF_PRIMARY_SECTOR = {t: "Technology" for t in _BROAD_TECH}
-ETF_PRIMARY_SECTOR.update({
-    "DIA": "Financial Services", "VXUS": "Financial Services", "VEA": "Financial Services", "EUNK.DE": "Financial Services",
-    "EXSA.DE": "Financial Services", "VYM": "Financial Services", "DGRO": "Financial Services", "XLF": "Financial Services",
-    "SCHD": "Energy", "XLE": "Energy", "IWM": "Industrials", "XLI": "Industrials", "XLV": "Healthcare", "XBI": "Healthcare",
-    "XLY": "Consumer Cyclical", "XLP": "Consumer Defensive", "XLU": "Utilities", "XLC": "Communication Services",
-    "XLB": "Basic Materials",
-    **{t: "Bonds" for t in ("AGG", "BND", "TLT", "IEF", "SHY", "SGOV", "HYG", "LQD")},
-    **{t: "Precious Metals" for t in ("GLD", "IAU", "SLV")},
-})
+
+def _load_public_instruments():
+    return json.loads(PUBLIC_INSTRUMENTS_PATH.read_text(encoding="utf-8"))
+
+
+_PUBLIC = _load_public_instruments()
+_ALL_ETFS = _PUBLIC["ucits_etfs"] + _PUBLIC["us_etfs"]
+_ALL_STOCKS = _PUBLIC["eu_stocks"] + _PUBLIC["us_core_stocks"] + _PUBLIC["themed_stocks"]
+
+ETF_WATCHLIST = [(item["ticker"], item["name"]) for item in _ALL_ETFS]
+DEFAULT_WATCHLIST = []
+_seen_tickers = set()
+for item in _ALL_STOCKS + _ALL_ETFS:
+    ticker = item["ticker"]
+    if ticker not in _seen_tickers:
+        _seen_tickers.add(ticker)
+        DEFAULT_WATCHLIST.append((ticker, item["name"]))
+
+ETFS = {item["ticker"] for item in _ALL_ETFS}
+UCITS_ETFS = {item["ticker"] for item in _PUBLIC["ucits_etfs"]}
+ETF_THEMES = {item["ticker"]: item["theme"] for item in _ALL_ETFS if item.get("theme")}
+ETF_SECTORS = {item["ticker"]: item["sector"] for item in _ALL_ETFS if item.get("sector")}
+ETF_PRIMARY_SECTOR = {item["ticker"]: item["primary"] for item in _ALL_ETFS if item.get("primary")}
 _YF_SECTOR = {"technology": "Technology", "financial_services": "Financial Services", "healthcare": "Healthcare",
               "consumer_cyclical": "Consumer Cyclical", "consumer_defensive": "Consumer Defensive",
               "industrials": "Industrials", "energy": "Energy", "utilities": "Utilities", "realestate": "Real Estate",
               "basic_materials": "Basic Materials", "communication_services": "Communication Services"}
-# Traka tržišta u zaglavlju: (simbol, naziv, broj decimala)
-MARKETS = [("^GSPC", "S&P 500", 0), ("^NDX", "Nasdaq 100", 0), ("^STOXX", "STOXX 600", 1), ("^GDAXI", "DAX", 0),
-           ("EURUSD=X", "EUR/USD", 4), ("GC=F", "Zlato $", 0), ("BZ=F", "Brent $", 2), ("BTC-USD", "Bitcoin $", 0),
-           ("^TNX", "US 10g %", 2), ("^VIX", "VIX", 1)]
+MARKETS = [(m["ticker"], m["name"], m["decimals"]) for m in _PUBLIC["markets"]]
+EXTRA_PRICE_SERIES = list(_PUBLIC["extra_price_series"])
 INFO_KEYS = ["longName", "shortName", "sector", "industry", "currency", "marketCap", "trailingPE", "forwardPE",
              "pegRatio", "trailingPegRatio", "priceToBook", "returnOnEquity", "profitMargins", "debtToEquity",
              "revenueGrowth", "earningsGrowth", "dividendYield", "targetMeanPrice", "recommendationMean",
@@ -115,25 +66,13 @@ def _init(con):
         pass
 
 
-def all_tickers(con):
-    """Lista praćenja + hartije iz portfolija (bez duplikata)."""
-    import portfolio
-    out = [t for t, _ in watchlist()]
-    out += [t for t in portfolio.tickers(con) if t not in out]
-    return out
+def all_tickers(con=None):
+    """Javna lista praćenih akcija i ETF-ova iz public_instruments.json."""
+    return [t for t, _ in watchlist()]
 
 
 def watchlist():
-    cfg = ai.load_config()
-    wl = cfg.get("watchlist")
-    if wl and cfg.get("wl_version", 1) < WATCHLIST_VERSION:  # dodaj nove standardne tickere bez brisanja korisničke liste
-        have = {x["t"] for x in wl}
-        wl += [{"t": ticker, "name": name} for ticker, name in DEFAULT_WATCHLIST if ticker not in have]
-        cfg["watchlist"], cfg["wl_version"] = wl, WATCHLIST_VERSION
-        ai.save_config(cfg)
-    if wl:
-        return [(x["t"], x.get("name") or x["t"]) for x in wl]
-    return DEFAULT_WATCHLIST
+    return list(DEFAULT_WATCHLIST)
 
 
 # ---------- iste akcije na Xetri (za trgovanje u evrima, npr. preko Erste brokera) ----------
@@ -209,25 +148,13 @@ def refresh_listings(con, max_new=200, max_age_days=30):
 
 
 def price_tickers(con):
-    """Sve hartije za koje se preuzimaju cene: lista, portfolio i njihove Xetra oznake."""
+    """Sve javne hartije i njihove Xetra oznake (isključivo iz public_instruments.json)."""
     out = all_tickers(con)
-    for v in listings(con).values():
-        if v.get("x") and v["x"] not in out:
+    allowed = set(out)
+    for t, v in listings(con).items():
+        if t in allowed and v.get("x") and v["x"] not in out:
             out.append(v["x"])
     return out
-
-
-def save_watchlist(text):
-    """text: red po akciji, 'TICKER' ili 'TICKER | Naziv'."""
-    out = []
-    for ln in text.splitlines():
-        if not ln.strip():
-            continue
-        t, _, name = ln.partition("|")
-        out.append({"t": t.strip().upper(), "name": name.strip() or t.strip().upper()})
-    cfg = ai.load_config()
-    cfg["watchlist"] = out
-    ai.save_config(cfg)
 
 
 # ---------- preuzimanje ----------
@@ -384,9 +311,7 @@ def refresh_news(con=None, per_ticker=8):
     _init(con)
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     new = 0
-    import portfolio
     names = dict(watchlist())
-    names.update(portfolio.names(con))
     for t in all_tickers(con):
         if t in ETFS or t == "EURUSD=X":
             continue
@@ -537,18 +462,6 @@ def reasons(r, ui="sr"):
     if r.get("vol") is not None:
         out.append((f"volatilnost {r['vol'] * 100:.0f}% godišnje" if sr else f"volatility {r['vol'] * 100:.0f}% a year"))
     return out
-
-
-def ai_view(r, news, ui):
-    """Kratka analiza akcije (AI: Claude ili lokalni model)."""
-    lines = "\n".join(f"- {n['title']} ({n['source']})" for n in news[:8]) or "-"
-    nums = ", ".join(reasons(r, "en"))
-    prompt = (f"Odgovori na: {ai._lang_instr(ui)}\n"
-              f"Napiši kratku analizu akcije {r['name']} ({r['ticker']}) za investitora, u 4 kratka dela sa podnaslovima: "
-              "**Šta se dešava** (iz vesti), **Brojevi** (iz pokazatelja), **Prilike**, **Rizici**. Najviše 150 reči. "
-              "Koristi samo date podatke, bez izmišljanja. Na kraju jedna rečenica da ovo nije investicioni savet.\n\n"
-              f"POKAZATELJI: {nums}; sektor {r['sector']}\nVESTI:\n{lines}")
-    return ai._claude(prompt, ai.FAST_MODEL, 700)
 
 
 def info(con, t):

@@ -1,0 +1,1198 @@
+{
+  "markets": [
+    {
+      "ticker": "^GSPC",
+      "name": "S&P 500",
+      "decimals": 0
+    },
+    {
+      "ticker": "^NDX",
+      "name": "Nasdaq 100",
+      "decimals": 0
+    },
+    {
+      "ticker": "^STOXX",
+      "name": "STOXX 600",
+      "decimals": 1
+    },
+    {
+      "ticker": "^GDAXI",
+      "name": "DAX",
+      "decimals": 0
+    },
+    {
+      "ticker": "EURUSD=X",
+      "name": "EUR/USD",
+      "decimals": 4
+    },
+    {
+      "ticker": "GC=F",
+      "name": "Zlato $",
+      "decimals": 0
+    },
+    {
+      "ticker": "BZ=F",
+      "name": "Brent $",
+      "decimals": 2
+    },
+    {
+      "ticker": "BTC-USD",
+      "name": "Bitcoin $",
+      "decimals": 0
+    },
+    {
+      "ticker": "^TNX",
+      "name": "US 10g %",
+      "decimals": 2
+    },
+    {
+      "ticker": "^VIX",
+      "name": "VIX",
+      "decimals": 1
+    }
+  ],
+  "extra_price_series": [
+    "EURUSD=X",
+    "EURRSD=X",
+    "GC=F"
+  ],
+  "ucits_etfs": [
+    {
+      "ticker": "VWCE.DE",
+      "name": "Vanguard FTSE All-World UCITS ETF (Acc)",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "VWRL.AS",
+      "name": "Vanguard FTSE All-World UCITS ETF (Dist)",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "VWRA.L",
+      "name": "Vanguard FTSE All-World UCITS ETF USD (Acc)",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "EUNL.DE",
+      "name": "iShares Core MSCI World UCITS ETF (Acc)",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "IWDA.AS",
+      "name": "iShares Core MSCI World UCITS ETF EUR (Acc)",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "XDWD.DE",
+      "name": "Xtrackers MSCI World UCITS ETF (Acc)",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "LCUW.DE",
+      "name": "Amundi MSCI World V UCITS ETF (Acc)",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "SPYI.DE",
+      "name": "SPDR MSCI ACWI IMI UCITS ETF (Acc)",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "IUSQ.DE",
+      "name": "iShares MSCI ACWI UCITS ETF (Acc)",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "SXR8.DE",
+      "name": "iShares Core S&P 500 UCITS ETF (Acc)",
+      "sector": "US large-cap",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "CSPX.L",
+      "name": "iShares Core S&P 500 UCITS ETF USD (Acc)",
+      "sector": "US large-cap",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "VUAA.DE",
+      "name": "Vanguard S&P 500 UCITS ETF (Acc)",
+      "sector": "US large-cap",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "VUSA.DE",
+      "name": "Vanguard S&P 500 UCITS ETF (Dist)",
+      "sector": "US large-cap",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "SXRV.DE",
+      "name": "iShares Nasdaq 100 UCITS ETF (Acc)",
+      "sector": "Nasdaq 100",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "EQQQ.DE",
+      "name": "Invesco EQQQ Nasdaq-100 UCITS ETF",
+      "sector": "Nasdaq 100",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "IS3N.DE",
+      "name": "iShares Core MSCI EM IMI UCITS ETF (Acc)",
+      "sector": "Emerging markets",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "EIMI.L",
+      "name": "iShares Core MSCI EM IMI UCITS ETF USD (Acc)",
+      "sector": "Emerging markets",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "VFEA.DE",
+      "name": "Vanguard FTSE Emerging Markets UCITS ETF (Acc)",
+      "sector": "Emerging markets",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "EUNK.DE",
+      "name": "iShares Core MSCI Europe UCITS ETF (Acc)",
+      "sector": "Europe equity",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "EXSA.DE",
+      "name": "iShares STOXX Europe 600 UCITS ETF (Dist)",
+      "sector": "Europe equity",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "MEUD.PA",
+      "name": "Amundi Stoxx Europe 600 UCITS ETF (Acc)",
+      "sector": "Europe equity",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "EUN2.DE",
+      "name": "iShares Core EURO STOXX 50 UCITS ETF",
+      "sector": "Eurozone equity",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "IUSN.DE",
+      "name": "iShares MSCI World Small Cap UCITS ETF (Acc)",
+      "sector": "Small-cap",
+      "primary": "Industrials"
+    },
+    {
+      "ticker": "ZPRV.DE",
+      "name": "SPDR MSCI USA Small Cap Value Weighted UCITS ETF",
+      "sector": "Small-cap",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "ZPRX.DE",
+      "name": "SPDR MSCI Europe Small Cap Value Weighted UCITS ETF",
+      "sector": "Small-cap",
+      "primary": "Industrials"
+    },
+    {
+      "ticker": "QDVE.DE",
+      "name": "iShares S&P 500 Information Technology Sector UCITS ETF",
+      "sector": "Technology",
+      "primary": "Technology",
+      "theme": "software"
+    },
+    {
+      "ticker": "VVSM.DE",
+      "name": "VanEck Semiconductor UCITS ETF (Acc)",
+      "sector": "Semiconductors",
+      "primary": "Technology",
+      "theme": "semi"
+    },
+    {
+      "ticker": "IQQH.DE",
+      "name": "iShares Global Clean Energy UCITS ETF",
+      "sector": "Clean energy",
+      "primary": "Utilities",
+      "theme": "energy"
+    },
+    {
+      "ticker": "VHYL.AS",
+      "name": "Vanguard FTSE All-World High Dividend Yield UCITS ETF",
+      "sector": "Dividend",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "TDIV.AS",
+      "name": "VanEck Morningstar Developed Markets Dividend Leaders UCITS ETF",
+      "sector": "Dividend",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "FUSD.DE",
+      "name": "Fidelity US Quality Income UCITS ETF",
+      "sector": "Dividend",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "EUNA.DE",
+      "name": "iShares Core Global Aggregate Bond UCITS ETF EUR Hedged",
+      "sector": "Bonds",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "VAGF.DE",
+      "name": "Vanguard Global Aggregate Bond UCITS ETF EUR Hedged",
+      "sector": "Bonds",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "XEON.DE",
+      "name": "Xtrackers II EUR Overnight Rate Swap UCITS ETF",
+      "sector": "Money market",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "4GLD.DE",
+      "name": "Xetra-Gold ETC",
+      "sector": "Gold",
+      "primary": "Precious Metals"
+    },
+    {
+      "ticker": "SGLD.L",
+      "name": "Invesco Physical Gold ETC",
+      "sector": "Gold",
+      "primary": "Precious Metals"
+    }
+  ],
+  "us_etfs": [
+    {
+      "ticker": "SPY",
+      "name": "SPDR S&P 500 ETF Trust",
+      "sector": "US large-cap",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "VOO",
+      "name": "Vanguard S&P 500 ETF",
+      "sector": "US large-cap",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "IVV",
+      "name": "iShares Core S&P 500 ETF",
+      "sector": "US large-cap",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "SPLG",
+      "name": "SPDR Portfolio S&P 500 ETF",
+      "sector": "US large-cap",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "QQQ",
+      "name": "Invesco QQQ Trust",
+      "sector": "Nasdaq 100",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "QQQM",
+      "name": "Invesco Nasdaq 100 ETF",
+      "sector": "Nasdaq 100",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "VTI",
+      "name": "Vanguard Total Stock Market ETF",
+      "sector": "US total market",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "ITOT",
+      "name": "iShares Core S&P Total US Stock Market ETF",
+      "sector": "US total market",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "SCHB",
+      "name": "Schwab US Broad Market ETF",
+      "sector": "US total market",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "VT",
+      "name": "Vanguard Total World Stock ETF",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "ACWI",
+      "name": "iShares MSCI ACWI ETF",
+      "sector": "Global equity",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "SCHD",
+      "name": "Schwab US Dividend Equity ETF",
+      "sector": "Dividend",
+      "primary": "Energy"
+    },
+    {
+      "ticker": "DGRO",
+      "name": "iShares Core Dividend Growth ETF",
+      "sector": "Dividend",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "VIG",
+      "name": "Vanguard Dividend Appreciation ETF",
+      "sector": "Dividend",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "VYM",
+      "name": "Vanguard High Dividend Yield ETF",
+      "sector": "Dividend",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "VXUS",
+      "name": "Vanguard Total International Stock ETF",
+      "sector": "International equity",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "VEA",
+      "name": "Vanguard FTSE Developed Markets ETF",
+      "sector": "Developed markets",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "VWO",
+      "name": "Vanguard FTSE Emerging Markets ETF",
+      "sector": "Emerging markets",
+      "primary": "Technology"
+    },
+    {
+      "ticker": "AGG",
+      "name": "iShares Core US Aggregate Bond ETF",
+      "sector": "Bonds",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "BND",
+      "name": "Vanguard Total Bond Market ETF",
+      "sector": "Bonds",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "TLT",
+      "name": "iShares 20+ Year Treasury Bond ETF",
+      "sector": "Government bonds",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "IEF",
+      "name": "iShares 7-10 Year Treasury Bond ETF",
+      "sector": "Government bonds",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "SHY",
+      "name": "iShares 1-3 Year Treasury Bond ETF",
+      "sector": "Government bonds",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "SGOV",
+      "name": "iShares 0-3 Month Treasury Bond ETF",
+      "sector": "Money market",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "HYG",
+      "name": "iShares iBoxx High Yield Corporate Bond ETF",
+      "sector": "High-yield bonds",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "LQD",
+      "name": "iShares iBoxx Investment Grade Corporate Bond ETF",
+      "sector": "Corporate bonds",
+      "primary": "Bonds"
+    },
+    {
+      "ticker": "GLD",
+      "name": "SPDR Gold Shares",
+      "sector": "Gold",
+      "primary": "Precious Metals"
+    },
+    {
+      "ticker": "IAU",
+      "name": "iShares Gold Trust",
+      "sector": "Gold",
+      "primary": "Precious Metals"
+    },
+    {
+      "ticker": "SLV",
+      "name": "iShares Silver Trust",
+      "sector": "Silver",
+      "primary": "Precious Metals"
+    },
+    {
+      "ticker": "SMH",
+      "name": "VanEck Semiconductor ETF",
+      "sector": "Semiconductors",
+      "primary": "Technology",
+      "theme": "semi"
+    },
+    {
+      "ticker": "SOXX",
+      "name": "iShares Semiconductor ETF",
+      "sector": "Semiconductors",
+      "primary": "Technology",
+      "theme": "semi"
+    },
+    {
+      "ticker": "XLK",
+      "name": "Technology Select Sector SPDR Fund",
+      "sector": "Technology",
+      "primary": "Technology",
+      "theme": "software"
+    },
+    {
+      "ticker": "XLF",
+      "name": "Financial Select Sector SPDR Fund",
+      "sector": "Financials",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "XLV",
+      "name": "Health Care Select Sector SPDR Fund",
+      "sector": "Healthcare",
+      "primary": "Healthcare"
+    },
+    {
+      "ticker": "XLE",
+      "name": "Energy Select Sector SPDR Fund",
+      "sector": "Energy",
+      "primary": "Energy",
+      "theme": "energy"
+    },
+    {
+      "ticker": "XLI",
+      "name": "Industrial Select Sector SPDR Fund",
+      "sector": "Industrials",
+      "primary": "Industrials"
+    },
+    {
+      "ticker": "XLY",
+      "name": "Consumer Discretionary Select Sector SPDR Fund",
+      "sector": "Consumer discretionary",
+      "primary": "Consumer Cyclical"
+    },
+    {
+      "ticker": "XLP",
+      "name": "Consumer Staples Select Sector SPDR Fund",
+      "sector": "Consumer staples",
+      "primary": "Consumer Defensive"
+    },
+    {
+      "ticker": "XLU",
+      "name": "Utilities Select Sector SPDR Fund",
+      "sector": "Utilities",
+      "primary": "Utilities",
+      "theme": "energy"
+    },
+    {
+      "ticker": "XLC",
+      "name": "Communication Services Select Sector SPDR Fund",
+      "sector": "Communication services",
+      "primary": "Communication Services",
+      "theme": "software"
+    },
+    {
+      "ticker": "XLB",
+      "name": "Materials Select Sector SPDR Fund",
+      "sector": "Materials",
+      "primary": "Basic Materials",
+      "theme": "materials"
+    },
+    {
+      "ticker": "XBI",
+      "name": "SPDR S&P Biotech ETF",
+      "sector": "Biotechnology",
+      "primary": "Healthcare",
+      "theme": "healthcare"
+    },
+    {
+      "ticker": "IWM",
+      "name": "iShares Russell 2000 ETF",
+      "sector": "Small-cap",
+      "primary": "Industrials"
+    },
+    {
+      "ticker": "DIA",
+      "name": "SPDR Dow Jones Industrial Average ETF",
+      "sector": "US large-cap",
+      "primary": "Financial Services"
+    },
+    {
+      "ticker": "ARKK",
+      "name": "ARK Innovation ETF",
+      "sector": "Innovation",
+      "primary": "Technology"
+    }
+  ],
+  "eu_stocks": [
+    {
+      "ticker": "SAP.DE",
+      "name": "SAP"
+    },
+    {
+      "ticker": "SIE.DE",
+      "name": "Siemens"
+    },
+    {
+      "ticker": "ALV.DE",
+      "name": "Allianz"
+    },
+    {
+      "ticker": "DTE.DE",
+      "name": "Deutsche Telekom"
+    },
+    {
+      "ticker": "MUV2.DE",
+      "name": "Munich Re"
+    },
+    {
+      "ticker": "IFX.DE",
+      "name": "Infineon"
+    },
+    {
+      "ticker": "RHM.DE",
+      "name": "Rheinmetall"
+    },
+    {
+      "ticker": "DB1.DE",
+      "name": "Deutsche Börse"
+    },
+    {
+      "ticker": "MBG.DE",
+      "name": "Mercedes-Benz"
+    },
+    {
+      "ticker": "BAS.DE",
+      "name": "BASF"
+    },
+    {
+      "ticker": "MC.PA",
+      "name": "LVMH"
+    },
+    {
+      "ticker": "OR.PA",
+      "name": "L'Oréal"
+    },
+    {
+      "ticker": "RMS.PA",
+      "name": "Hermès"
+    },
+    {
+      "ticker": "TTE.PA",
+      "name": "TotalEnergies"
+    },
+    {
+      "ticker": "SU.PA",
+      "name": "Schneider Electric"
+    },
+    {
+      "ticker": "AI.PA",
+      "name": "Air Liquide"
+    },
+    {
+      "ticker": "SAN.PA",
+      "name": "Sanofi"
+    },
+    {
+      "ticker": "AIR.PA",
+      "name": "Airbus"
+    },
+    {
+      "ticker": "BNP.PA",
+      "name": "BNP Paribas"
+    },
+    {
+      "ticker": "EL.PA",
+      "name": "EssilorLuxottica"
+    },
+    {
+      "ticker": "ASML.AS",
+      "name": "ASML"
+    },
+    {
+      "ticker": "INGA.AS",
+      "name": "ING"
+    },
+    {
+      "ticker": "ADYEN.AS",
+      "name": "Adyen"
+    },
+    {
+      "ticker": "WKL.AS",
+      "name": "Wolters Kluwer"
+    },
+    {
+      "ticker": "HEIA.AS",
+      "name": "Heineken"
+    },
+    {
+      "ticker": "RACE.MI",
+      "name": "Ferrari"
+    },
+    {
+      "ticker": "ENEL.MI",
+      "name": "Enel"
+    },
+    {
+      "ticker": "ISP.MI",
+      "name": "Intesa Sanpaolo"
+    },
+    {
+      "ticker": "UCG.MI",
+      "name": "UniCredit"
+    },
+    {
+      "ticker": "IBE.MC",
+      "name": "Iberdrola"
+    },
+    {
+      "ticker": "ITX.MC",
+      "name": "Inditex"
+    },
+    {
+      "ticker": "SAN.MC",
+      "name": "Banco Santander"
+    },
+    {
+      "ticker": "ABI.BR",
+      "name": "AB InBev"
+    },
+    {
+      "ticker": "RYA.IR",
+      "name": "Ryanair"
+    }
+  ],
+  "us_core_stocks": [
+    {
+      "ticker": "NVDA",
+      "name": "Nvidia"
+    },
+    {
+      "ticker": "MSFT",
+      "name": "Microsoft"
+    },
+    {
+      "ticker": "AAPL",
+      "name": "Apple"
+    },
+    {
+      "ticker": "GOOGL",
+      "name": "Alphabet"
+    },
+    {
+      "ticker": "AMZN",
+      "name": "Amazon"
+    },
+    {
+      "ticker": "META",
+      "name": "Meta Platforms"
+    },
+    {
+      "ticker": "BRK-B",
+      "name": "Berkshire Hathaway"
+    },
+    {
+      "ticker": "V",
+      "name": "Visa"
+    },
+    {
+      "ticker": "MA",
+      "name": "Mastercard"
+    },
+    {
+      "ticker": "COST",
+      "name": "Costco"
+    },
+    {
+      "ticker": "NFLX",
+      "name": "Netflix"
+    },
+    {
+      "ticker": "LLY",
+      "name": "Eli Lilly"
+    },
+    {
+      "ticker": "TSLA",
+      "name": "Tesla"
+    }
+  ],
+  "themed_stocks": [
+    {
+      "ticker": "TSM",
+      "name": "Taiwan Semiconductor"
+    },
+    {
+      "ticker": "PLTR",
+      "name": "Palantir"
+    },
+    {
+      "ticker": "CEG",
+      "name": "Constellation Energy"
+    },
+    {
+      "ticker": "VST",
+      "name": "Vistra"
+    },
+    {
+      "ticker": "GEV",
+      "name": "GE Vernova"
+    },
+    {
+      "ticker": "BE",
+      "name": "Bloom Energy"
+    },
+    {
+      "ticker": "DUK",
+      "name": "Duke Energy"
+    },
+    {
+      "ticker": "SO",
+      "name": "Southern Company"
+    },
+    {
+      "ticker": "D",
+      "name": "Dominion Energy"
+    },
+    {
+      "ticker": "SMR",
+      "name": "NuScale Power"
+    },
+    {
+      "ticker": "OKLO",
+      "name": "Oklo"
+    },
+    {
+      "ticker": "CCJ",
+      "name": "Cameco"
+    },
+    {
+      "ticker": "DNN",
+      "name": "Denison Mines"
+    },
+    {
+      "ticker": "LEU",
+      "name": "Centrus Energy"
+    },
+    {
+      "ticker": "UEC",
+      "name": "Uranium Energy"
+    },
+    {
+      "ticker": "BWXT",
+      "name": "BWX Technologies"
+    },
+    {
+      "ticker": "FLR",
+      "name": "Fluor"
+    },
+    {
+      "ticker": "NNE",
+      "name": "Nano Nuclear Energy"
+    },
+    {
+      "ticker": "ASML",
+      "name": "ASML"
+    },
+    {
+      "ticker": "AVGO",
+      "name": "Broadcom"
+    },
+    {
+      "ticker": "AMD",
+      "name": "AMD"
+    },
+    {
+      "ticker": "QCOM",
+      "name": "Qualcomm"
+    },
+    {
+      "ticker": "ARM",
+      "name": "Arm Holdings"
+    },
+    {
+      "ticker": "INTC",
+      "name": "Intel"
+    },
+    {
+      "ticker": "MRVL",
+      "name": "Marvell Technology"
+    },
+    {
+      "ticker": "GFS",
+      "name": "GlobalFoundries"
+    },
+    {
+      "ticker": "AMAT",
+      "name": "Applied Materials"
+    },
+    {
+      "ticker": "LRCX",
+      "name": "Lam Research"
+    },
+    {
+      "ticker": "KLAC",
+      "name": "KLA"
+    },
+    {
+      "ticker": "SNPS",
+      "name": "Synopsys"
+    },
+    {
+      "ticker": "VECO",
+      "name": "Veeco Instruments"
+    },
+    {
+      "ticker": "NVTS",
+      "name": "Navitas Semiconductor"
+    },
+    {
+      "ticker": "AEHR",
+      "name": "Aehr Test Systems"
+    },
+    {
+      "ticker": "AIXA.DE",
+      "name": "Aixtron"
+    },
+    {
+      "ticker": "MU",
+      "name": "Micron Technology"
+    },
+    {
+      "ticker": "SNDK",
+      "name": "Sandisk"
+    },
+    {
+      "ticker": "STX",
+      "name": "Seagate"
+    },
+    {
+      "ticker": "RMBS",
+      "name": "Rambus"
+    },
+    {
+      "ticker": "GLW",
+      "name": "Corning"
+    },
+    {
+      "ticker": "COHR",
+      "name": "Coherent"
+    },
+    {
+      "ticker": "LITE",
+      "name": "Lumentum"
+    },
+    {
+      "ticker": "CRDO",
+      "name": "Credo Technology"
+    },
+    {
+      "ticker": "AAOI",
+      "name": "Applied Optoelectronics"
+    },
+    {
+      "ticker": "ALMU",
+      "name": "Aeluma"
+    },
+    {
+      "ticker": "FN",
+      "name": "Fabrinet"
+    },
+    {
+      "ticker": "CIEN",
+      "name": "Ciena"
+    },
+    {
+      "ticker": "VIAV",
+      "name": "Viavi Solutions"
+    },
+    {
+      "ticker": "IPGP",
+      "name": "IPG Photonics"
+    },
+    {
+      "ticker": "TSEM",
+      "name": "Tower Semiconductor"
+    },
+    {
+      "ticker": "AXTI",
+      "name": "AXT"
+    },
+    {
+      "ticker": "POET",
+      "name": "POET Technologies"
+    },
+    {
+      "ticker": "ALAB",
+      "name": "Astera Labs"
+    },
+    {
+      "ticker": "NOK",
+      "name": "Nokia"
+    },
+    {
+      "ticker": "DELL",
+      "name": "Dell Technologies"
+    },
+    {
+      "ticker": "VRT",
+      "name": "Vertiv"
+    },
+    {
+      "ticker": "NBIS",
+      "name": "Nebius"
+    },
+    {
+      "ticker": "CRWV",
+      "name": "CoreWeave"
+    },
+    {
+      "ticker": "SMCI",
+      "name": "Super Micro Computer"
+    },
+    {
+      "ticker": "IREN",
+      "name": "IREN"
+    },
+    {
+      "ticker": "ORCL",
+      "name": "Oracle"
+    },
+    {
+      "ticker": "NOW",
+      "name": "ServiceNow"
+    },
+    {
+      "ticker": "CRWD",
+      "name": "CrowdStrike"
+    },
+    {
+      "ticker": "PANW",
+      "name": "Palo Alto Networks"
+    },
+    {
+      "ticker": "SOFI",
+      "name": "SoFi Technologies"
+    },
+    {
+      "ticker": "RDDT",
+      "name": "Reddit"
+    },
+    {
+      "ticker": "ZETA",
+      "name": "Zeta Global"
+    },
+    {
+      "ticker": "APP",
+      "name": "AppLovin"
+    },
+    {
+      "ticker": "HOOD",
+      "name": "Robinhood"
+    },
+    {
+      "ticker": "COIN",
+      "name": "Coinbase"
+    },
+    {
+      "ticker": "UBER",
+      "name": "Uber"
+    },
+    {
+      "ticker": "IBM",
+      "name": "IBM"
+    },
+    {
+      "ticker": "IONQ",
+      "name": "IonQ"
+    },
+    {
+      "ticker": "RGTI",
+      "name": "Rigetti Computing"
+    },
+    {
+      "ticker": "QBTS",
+      "name": "D-Wave Quantum"
+    },
+    {
+      "ticker": "QUBT",
+      "name": "Quantum Computing Inc"
+    },
+    {
+      "ticker": "ISRG",
+      "name": "Intuitive Surgical"
+    },
+    {
+      "ticker": "ROK",
+      "name": "Rockwell Automation"
+    },
+    {
+      "ticker": "TER",
+      "name": "Teradyne"
+    },
+    {
+      "ticker": "SYM",
+      "name": "Symbotic"
+    },
+    {
+      "ticker": "AMBA",
+      "name": "Ambarella"
+    },
+    {
+      "ticker": "VPG",
+      "name": "Vishay Precision Group"
+    },
+    {
+      "ticker": "OUST",
+      "name": "Ouster"
+    },
+    {
+      "ticker": "SERV",
+      "name": "Serve Robotics"
+    },
+    {
+      "ticker": "AVAV",
+      "name": "AeroVironment"
+    },
+    {
+      "ticker": "KTOS",
+      "name": "Kratos Defense"
+    },
+    {
+      "ticker": "LMT",
+      "name": "Lockheed Martin"
+    },
+    {
+      "ticker": "RTX",
+      "name": "RTX"
+    },
+    {
+      "ticker": "LHX",
+      "name": "L3Harris"
+    },
+    {
+      "ticker": "GD",
+      "name": "General Dynamics"
+    },
+    {
+      "ticker": "LDOS",
+      "name": "Leidos"
+    },
+    {
+      "ticker": "HON",
+      "name": "Honeywell"
+    },
+    {
+      "ticker": "ONDS",
+      "name": "Ondas Holdings"
+    },
+    {
+      "ticker": "BBAI",
+      "name": "BigBear.ai"
+    },
+    {
+      "ticker": "SPCX",
+      "name": "SpaceX"
+    },
+    {
+      "ticker": "RKLB",
+      "name": "Rocket Lab"
+    },
+    {
+      "ticker": "PL",
+      "name": "Planet Labs"
+    },
+    {
+      "ticker": "ASTS",
+      "name": "AST SpaceMobile"
+    },
+    {
+      "ticker": "LUNR",
+      "name": "Intuitive Machines"
+    },
+    {
+      "ticker": "IRDM",
+      "name": "Iridium"
+    },
+    {
+      "ticker": "SATS",
+      "name": "EchoStar"
+    },
+    {
+      "ticker": "BKSY",
+      "name": "BlackSky"
+    },
+    {
+      "ticker": "RDW",
+      "name": "Redwire"
+    },
+    {
+      "ticker": "FCX",
+      "name": "Freeport-McMoRan"
+    },
+    {
+      "ticker": "MP",
+      "name": "MP Materials"
+    },
+    {
+      "ticker": "ALB",
+      "name": "Albemarle"
+    },
+    {
+      "ticker": "UUUU",
+      "name": "Energy Fuels"
+    },
+    {
+      "ticker": "USAR",
+      "name": "USA Rare Earth"
+    },
+    {
+      "ticker": "AREC",
+      "name": "American Resources"
+    },
+    {
+      "ticker": "UAMY",
+      "name": "United States Antimony"
+    },
+    {
+      "ticker": "PEP",
+      "name": "PepsiCo"
+    },
+    {
+      "ticker": "LISP.SW",
+      "name": "Lindt & Sprüngli"
+    }
+  ]
+}

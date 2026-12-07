@@ -21,40 +21,51 @@ async function derive(password, salt) {
   return { key, verifier };
 }
 
+function makeError(message, code) {
+  const err = new Error(message);
+  err.code = code;
+  return err;
+}
+
+const PAUSED_MSG =
+  "Cloud baza je trenutno nedostupna ili uspavana. Besplatan Supabase projekat se uspavljuje posle 7 dana neaktivnosti - otvori Supabase kontrolnu tablu i pokreni ga ponovo. Tvoji šifrovani podaci nisu obrisani.";
+
 async function api(action, name, extra = {}) {
-  if (!portfolioCloudConfigured()) throw new Error("Cloud čuvanje još nije podešeno za ovu aplikaciju.");
-  if (!crypto.subtle) throw new Error("Šifrovano čuvanje zahteva HTTPS vezu.");
+  if (!portfolioCloudConfigured()) throw makeError("Cloud čuvanje još nije podešeno za ovu aplikaciju.", "unconfigured");
+  if (!crypto.subtle) throw makeError("Šifrovano čuvanje zahteva HTTPS vezu.", "https");
   let r;
   try {
     r = await fetch(`${SUPABASE_URL}/functions/v1/portfolios`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+      cache: "no-store",
       body: JSON.stringify({ action, name, ...extra }),
     });
   } catch {
-    throw new Error("Ne mogu da povežem sa Supabase servisom. Proveri da li je Edge Function `portfolios` objavljena u projektu čiji je Project URL unet u GitHub Actions → Variables → SUPABASE_URL, i da li URL pripada tom projektu. Ako jeste, proveri da funkcija dozvoljava CORS zahtev sa ovog sajta.");
+    throw makeError(PAUSED_MSG, "unavailable");
   }
   let body = {};
   try { body = await r.json(); } catch { /* non-JSON error */ }
   if (!r.ok) {
-    if (r.status === 401) throw new Error("Naziv ili lozinka nisu ispravni.");
-    if (r.status === 404) throw new Error("Portfolio sa ovim nazivom nije pronađen.");
-    if (r.status === 429) throw new Error("Previše pokušaja. Sačekaj malo pa pokušaj ponovo.");
-    throw new Error(body.error || `Cloud servis je vratio grešku (${r.status}).`);
+    if (r.status === 401 || r.status === 404) throw makeError("Naziv ili lozinka nisu ispravni.", "auth");
+    if (r.status === 403) throw makeError("Pristup cloud servisu sa ove adrese nije dozvoljen (CORS).", "forbidden");
+    if (r.status === 429) throw makeError("Previše pokušaja. Sačekaj malo pa pokušaj ponovo.", "rate_limit");
+    if (r.status === 503 || r.status === 540 || r.status === 521 || r.status === 522) throw makeError(PAUSED_MSG, "unavailable");
+    throw makeError(body.error || `Cloud servis je vratio grešku (${r.status}).`, "server");
   }
   return body;
 }
 
 function checkCredentials(name, password) {
-  if (!name || !name.trim()) throw new Error("Unesi naziv portfolija.");
-  if (!password || password.length < 10) throw new Error("Lozinka mora imati najmanje 10 znakova.");
+  if (!name || !name.trim()) throw makeError("Unesi naziv portfolija.", "validation");
+  if (!password || password.length < 10) throw makeError("Lozinka mora imati najmanje 10 znakova.", "validation");
 }
 
 export async function saveCloudPortfolio(name, password, state) {
   checkCredentials(name, password);
   const cleanName = name.trim();
   const record = await api("lookup", cleanName);
-  const salt = record.exists ? unb64(record.salt) : crypto.getRandomValues(new Uint8Array(16));
+  const salt = unb64(record.salt);
   const { key, verifier } = await derive(password, salt);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plain = new TextEncoder().encode(JSON.stringify({ ...state, cloudName: cleanName }));
@@ -66,7 +77,6 @@ export async function loadCloudPortfolio(name, password) {
   checkCredentials(name, password);
   const cleanName = name.trim();
   const record = await api("lookup", cleanName);
-  if (!record.exists) throw new Error("Portfolio sa ovim nazivom nije pronađen.");
   const salt = unb64(record.salt);
   const { key, verifier } = await derive(password, salt);
   const saved = await api("load", cleanName, { verifier });
@@ -76,7 +86,7 @@ export async function loadCloudPortfolio(name, password) {
     if (!state || !Array.isArray(state.txns) || !Array.isArray(state.assets)) throw new Error("Invalid data");
     return state;
   } catch {
-    throw new Error("Lozinka nije ispravna ili je sačuvani portfolio oštećen.");
+    throw makeError("Naziv ili lozinka nisu ispravni, ili je sačuvani portfolio oštećen.", "auth");
   }
 }
 
@@ -84,12 +94,16 @@ export async function loadCloudPortfolio(name, password) {
 export const backupName = (name) => `${name.trim()} · prethodna verzija`.slice(0, 80);
 export const itemCount = (state) => ((state && state.txns) || []).length + ((state && state.assets) || []).length;
 
-// Vraća sačuvani portfolio ili null ako pod tim imenom još ništa ne postoji (greška ako je lozinka pogrešna).
+// Vraća sačuvani portfolio ako postoji i lozinka odgovara, ili null ako pod tim imenom još ništa ne postoji
+// (ako profil postoji pod drugom lozinkom, naredni save poziv ga odbija sa 401).
 export async function peekCloudPortfolio(name, password) {
   checkCredentials(name, password);
-  const record = await api("lookup", name.trim());
-  if (!record.exists) return null;
-  return loadCloudPortfolio(name, password);
+  try {
+    return await loadCloudPortfolio(name.trim(), password);
+  } catch (e) {
+    if (e && e.code === "auth") return null;
+    throw e;
+  }
 }
 
 export async function backupCloudPortfolio(name, password, previous) {

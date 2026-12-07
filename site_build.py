@@ -402,27 +402,16 @@ def run_local_ai(con):
             if not stats["pregledi"]:
                 log(f"  primer AI pregleda ({sec}, {p} d): {sr[:2]}")
             stats["pregledi"] += 1
-    # 1a) pregled vesti po kompaniji (7 dana), prikazan na profilu akcije i u portfoliju
+    # 1a) pregled vesti po kompaniji (7 dana), ravnopravno za celu javnu listu
     stats["pregledi_kompanija"] = 0
+    public_tickers = set(stocks.all_tickers(con))
     by_ticker = {}
     cutoff = iso(t0 - timedelta(days=7))
     for row in rows:
         # DB redovi koriste kolonu `ticker`. `tk` se dodaje tek pri izvozu u JSON.
         ticker = (row.get("ticker") or "").strip().upper()
-        if ticker and row.get("published", "") >= cutoff:
+        if ticker and ticker in public_tickers and row.get("published", "") >= cutoff:
             by_ticker.setdefault(ticker, []).append(row)
-    # Nedostajuće preglede obrađujemo prve. Pozicije koje se često koriste na
-    # evropskim berzama imaju prednost, jer se njihovi tickers razlikuju od
-    # američkih simbola za istu kompaniju (npr. ABEA.DE i GOOGL).
-    company_priority = {ticker: i for i, (ticker, _name) in enumerate(eu.EU_WATCHLIST)}
-    # pozicije iz portfolija i lista praćenja idu pre svih ostalih, jer se njihov pregled prikazuje u portfoliju
-    try:
-        import portfolio
-        mine = [t.upper() for t in portfolio.tickers(con)] + [t.upper() for t, _ in stocks.watchlist()]
-    except Exception:  # noqa: BLE001
-        mine = []
-    for i, t in enumerate(dict.fromkeys(mine)):
-        company_priority[t] = -1000 + i
     company_groups = []
     for ticker, pool in by_ticker.items():
         try:
@@ -430,8 +419,7 @@ def run_local_ai(con):
         except ValueError:
             old = {}
         company_groups.append((ticker, pool, old))
-    company_groups.sort(key=lambda entry: (bool(entry[2].get("en")), company_priority.get(entry[0], len(company_priority)),
-                                           entry[2].get("at") or "", -len(entry[1]), entry[0]))
+    company_groups.sort(key=lambda entry: (bool(entry[2].get("en")), entry[2].get("at") or "", -len(entry[1]), entry[0]))
     company_attempts = 0
     for ticker, pool, old in company_groups:
         if local_ai.time_left() < 100 or company_attempts >= 20:
@@ -935,8 +923,8 @@ def export_stocks(con):
     dump("stocks.json", {"stocks": out, "etf_sectors": {t: v for t, v in etf_map.items() if v["p"]}, "themes": th, "tailwind": tw, "sectors_sr": signals.SECTOR_SR, "top20": top[:20], "top25": top,
                          "theme_names": universe.THEMES, "tiers": universe.TIERS, "tier_size": signals.TIER_SIZE,
                          "factors": [[k, w, sr, en] for k, w, _, sr, en in stocks.FACTORS]})
-    # cene: do 30 godina dnevno za sve hartije, tržišta i kurseve
-    tick = set(stocks.price_tickers(con)) | {t for t, _, _ in stocks.MARKETS} | {"EURUSD=X", "EURRSD=X", "GC=F"}
+    # cene: do 30 godina dnevno za javnu listu hartija, tržišta i kurseve
+    tick = set(stocks.price_tickers(con)) | {t for t, _, _ in stocks.MARKETS} | set(stocks.EXTRA_PRICE_SERIES)
     since = (date.today() - timedelta(days=30 * 365)).isoformat()
     prices = {}
     for t in sorted(tick):
@@ -945,10 +933,8 @@ def export_stocks(con):
             prices[t] = {"d0": s[0][0], "d": [x[0][5:] if i and x[0][:4] == s[i - 1][0][:4] else x[0] for i, x in enumerate(s)],
                          "c": [float(f"{x[1]:.6g}") for x in s]}
     sz = dump("prices_all.json", prices)
-    # mali fajl za Početnu i Portfolio: tržišta, kursevi, zlato i hartije iz portfolija (i njihove Xetra oznake)
-    import portfolio
-    core = {t for t, _, _ in stocks.MARKETS} | {"EURUSD=X", "EURRSD=X", "GC=F"} | set(portfolio.tickers(con))
-    core |= {(listings.get(t) or {}).get("x") for t in portfolio.tickers(con)}
+    # mali fajl za traku tržišta i kurseve: isključivo javni indeksi, FX i zlato (nikad portfolio)
+    core = {t for t, _, _ in stocks.MARKETS} | set(stocks.EXTRA_PRICE_SERIES)
     dump("prices.json", {t: v for t, v in prices.items() if t in core})
     log(f"akcije: {len(out)}, prilika {sum(1 for x in out if x.get('qual'))}, cene {len(prices)} ({sz // 1024} KB)")
 
@@ -1044,9 +1030,10 @@ def export_search(con):
 def export_meta(con):
     mtick = {name: t for t, name, _ in stocks.MARKETS}
     strip = [{"n": n, "v": v, "ch": c, "dec": d, "t": mtick.get(n)} for n, v, c, d in stocks.market_strip(con)]
-    tk = {r["ticker"]: r["c"] for r in con.execute("SELECT ticker, COUNT(*) c FROM items WHERE ticker IS NOT NULL GROUP BY ticker")}
+    public_tickers = set(stocks.all_tickers(con))
+    tk = {r["ticker"]: r["c"] for r in con.execute("SELECT ticker, COUNT(*) c FROM items WHERE ticker IS NOT NULL GROUP BY ticker")
+          if r["ticker"] in public_tickers}
     dump("meta.json", {"generated": iso(now()), "last_fetch": db.get_meta(con, "last_fetch"), "markets": strip,
-                       "data_repo": os.environ.get("FINNEWS_REPO") or ai.load_config().get("github_repo") or "",
                        "sources": sorted({f["name"] for f in fetcher.load_feeds() if f.get("enabled", True)}),
                        "watchlist": [[t, n] for t, n in stocks.watchlist()], "ticker_news": tk,
                        "market_list": [[t, n, d] for t, n, d in stocks.MARKETS],
@@ -1079,12 +1066,6 @@ def push_texts(by_day):
 
 def main():
     con = db.connect()
-    try:
-        import cloud_sync
-        if cloud_sync.enabled():
-            log("portfolio/lista akcija:", cloud_sync.pull(con))
-    except Exception as ex:  # noqa: BLE001
-        log("! sinhronizacija:", ex)
     if "--export-only" not in sys.argv:
         refresh(con)
     OUT.mkdir(parents=True, exist_ok=True)

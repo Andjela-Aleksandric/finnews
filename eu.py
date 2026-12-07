@@ -6,9 +6,6 @@ Izvori (proveriti pre odluke - stope se menjaju):
   PwC Serbia - Foreign tax relief"""
 
 EU_WATCHLIST = [
-    # Xetra tickers used by the user's broker export; Yahoo Finance quote symbols.
-    ("1YD.DE", "Broadcom Inc."), ("ABEA.DE", "Alphabet Inc. Class A"), ("EUNK.DE", "iShares Core MSCI Europe UCITS ETF EUR (Acc)"),
-    ("NVD.DE", "NVIDIA Corp."),
     # Nemačka (Xetra)
     ("SAP.DE", "SAP"), ("SIE.DE", "Siemens"), ("ALV.DE", "Allianz"), ("DTE.DE", "Deutsche Telekom"),
     ("MUV2.DE", "Munich Re"), ("IFX.DE", "Infineon"), ("RHM.DE", "Rheinmetall"), ("DB1.DE", "Deutsche Börse"),
@@ -31,7 +28,7 @@ EU_WATCHLIST = [
     ("VWCE.DE", "Vanguard FTSE All-World (Acc)"), ("EUNL.DE", "iShares Core MSCI World (Acc)"),
     ("SXR8.DE", "iShares Core S&P 500 (Acc)"), ("EXSA.DE", "iShares STOXX Europe 600 (DE)"),
 ]
-EU_ETFS = {"VWCE.DE", "EUNL.DE", "SXR8.DE", "EXSA.DE", "IS3N.DE"}
+EU_ETFS = {"VWCE.DE", "EUNL.DE", "SXR8.DE", "EXSA.DE", "IS3N.DE", "EUNK.DE"}
 
 SUFFIX_COUNTRY = {".DE": "DE", ".PA": "FR", ".AS": "NL", ".MI": "IT", ".MC": "ES", ".BR": "BE", ".IR": "IE",
                   ".VI": "AT", ".HE": "FI", ".LS": "PT", ".SW": "CH", ".L": "GB"}
@@ -61,6 +58,8 @@ ETF_INFO = {
                 "holdings": "~3.000", "isin": "IE00BKM4GZ66"},
     "EXSA.DE": {"index": "STOXX Europe 600", "ter": 0.0020, "dom": "DE", "policy": "dist", "repl": ("fizička", "physical"),
                 "holdings": "~600", "isin": "DE0002635307"},
+    "EUNK.DE": {"index": "MSCI Europe", "ter": 0.0012, "dom": "IE", "policy": "acc", "repl": ("fizička", "physical"),
+                "holdings": "~400", "isin": "IE00B4K48X80"},
 }
 INDEX_INFO = {
     "MSCI Emerging Markets IMI": ("Oko 3.000 velikih, srednjih i malih kompanija sa tržišta u razvoju (Kina, Indija, Tajvan, "
@@ -89,15 +88,12 @@ INDEX_INFO = {
 INFO_COUNTRY = {"United States": "US", "Germany": "DE", "France": "FR", "Netherlands": "NL", "Italy": "IT", "Spain": "ES",
                 "Belgium": "BE", "Ireland": "IE", "Austria": "AT", "Finland": "FI", "Switzerland": "CH", "United Kingdom": "GB",
                 "Portugal": "PT"}
-ISIN_OVERRIDE = {"NVD.DE": "US"}  # američke akcije koje se trguju na Xetri u evrima
 
 
 def country(ticker, info=None):
     """Zemlja izdavaoca: ETF -> domicil fonda, akcija -> sedište kompanije (ne berza!)."""
     if ticker in ETF_INFO:
         return ETF_INFO[ticker]["dom"]
-    if ticker in ISIN_OVERRIDE:
-        return ISIN_OVERRIDE[ticker]
     if info and info.get("country") in INFO_COUNTRY and not info.get("fundFamily"):
         return INFO_COUNTRY[info["country"]]
     for suf, c in SUFFIX_COUNTRY.items():

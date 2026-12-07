@@ -218,7 +218,7 @@ KNOWN_NAMES = {
     "Dombrovskis", "Gentiloni", "Leyen", "Georgieva", "Banga", "Okonjo-Iweala", "Collins", "Cleveland",
 }
 KNOWN_ORGS = {
-    "SpaceX", "Tesla", "Google Cloud", "Fannie Mae", "Freddie Mac", "Target", "Walmart", "Costco", "Oracle", "Visa", "Mastercard", "Block", "Snap", "Shell", "Unilever", "Nvidia", "NVIDIA", "Apple", "Microsoft", "Alphabet", "Google", "Amazon", "Meta", "OpenAI", "Anthropic",
+    "SpaceX", "Tesla", "Google Cloud", "Fannie Mae", "Freddie Mac", "Target", "Walmart", "Costco", "Oracle", "Visa", "Mastercard", "Block", "Snap", "Shell", "Unilever", "Nvidia", "NVIDIA", "Apple", "Microsoft", "Alphabet", "Google", "Amazon", "Meta", "OpenAI",
     "Netflix", "Intel", "AMD", "Broadcom", "Oracle", "Salesforce", "Palantir", "Berkshire", "Hathaway", "JPMorgan", "Goldman",
     "Sachs", "Morgan", "Stanley", "BlackRock", "Citigroup", "Citi", "Wells", "Fargo", "Boeing", "Airbus", "Pfizer", "Moderna",
     "Novo", "Nordisk", "Lilly", "Merck", "Walmart", "Costco", "Disney", "Uber", "Airbnb", "Shopify", "Samsung", "TSMC", "ASML",
@@ -232,7 +232,7 @@ KNOWN_ORGS = {
     "Ford", "Stellantis", "Rivian", "Lucid", "Nike", "Starbucks", "McDonald's", "Coca-Cola", "PepsiCo", "Wolt", "Glovo",
     "Infineon", "Rheinmetall", "Allianz", "Ferrari", "Renault", "Kering", "Hermès", "L'Oréal", "AstraZeneca", "Novartis",
     "Roche", "Bayer", "BASF", "Equinor", "Gazprom", "Rosneft", "Sberbank", "NIS", "Bitcoin", "Ethereum", "ChatGPT", "Gemini",
-    "Claude", "Copilot", "Blackwell", "Hopper", "iPhone", "Windows", "Azure", "AWS", "YouTube", "Instagram", "WhatsApp",
+    "Copilot", "Blackwell", "Hopper", "iPhone", "Windows", "Azure", "AWS", "YouTube", "Instagram", "WhatsApp",
     "TikTok", "ByteDance", "Temu", "Shein", "Pinduoduo", "JD", "Nio", "Spotify", "Zoom", "Slack", "Stripe", "Klarna",
     "Revolut", "Ozempic", "Wegovy", "Mounjaro", "Zepbound", "Elsevier", "Springer", "Wiley", "SSRN", "arXiv", "OpenAlex",
 }

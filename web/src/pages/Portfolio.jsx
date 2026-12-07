@@ -14,16 +14,6 @@ import DatePicker from "../components/DatePicker";
 import { PortfolioNewsOverview } from "../components/Summary";
 import { NewsRow } from "../components/News";
 
-const PORTFOLIO_SECURITIES = [
-  { ticker: "1YD.DE", aliases: ["1YD.XETRA"], name: "Broadcom Inc.", isin: "US11135F1012" },
-  { ticker: "ABEA.DE", aliases: ["ABEA.XETRA"], name: "Alphabet Inc. Class A", isin: "US02079K3059" },
-  { ticker: "EUNK.DE", aliases: ["EUNK.XETRA"], name: "iShares Core MSCI Europe UCITS ETF EUR (Acc)", isin: "IE00B4K48X80" },
-  { ticker: "EUNL.DE", aliases: ["EUNL.XETRA"], name: "iShares Core MSCI World UCITS ETF", isin: "IE00B4L5Y983" },
-  { ticker: "IS3N.DE", aliases: ["IS3N.XETRA"], name: "iShares Core MSCI Emerging Markets ETF", isin: "IE00BKM4GZ66" },
-  { ticker: "NVD.DE", aliases: ["NVD.XETRA"], name: "NVIDIA Corp.", isin: "US67066G1040" },
-  { ticker: "SXR8.DE", aliases: ["SXR8.XETRA"], name: "iShares Core S&P 500 UCITS ETF", isin: "IE00B5BMR087" },
-];
-
 const EXTRA_SECTORS = { "Bonds": ["Obveznice", "Bonds"], "Precious Metals": ["Plemeniti metali", "Precious metals"] };
 
 const stavki = (n, lang) => {
@@ -380,13 +370,20 @@ export default function PortfolioPage() {
   // Xetra oznake (npr. NVD.DE) vode na istu kompaniju kao američki ticker, da bi se sektor prepoznao
   const xmap = useMemo(() => Object.fromEntries(((stocksD && stocksD.stocks) || []).filter((s) => s.xetra?.t).map((s) => [s.xetra.t, s])), [stocksD]);
   const portfolioStockOptions = useMemo(() => {
-    const all = [...PORTFOLIO_SECURITIES, ...((stocksD && stocksD.stocks) || [])];
+    const out = [];
     const seen = new Set();
-    return all.filter((stock) => {
-      if (!stock.ticker || seen.has(stock.ticker) || !prices?.[stock.ticker]?.c?.length) return false;
-      seen.add(stock.ticker);
-      return true;
-    }).sort((a, b) => a.ticker.localeCompare(b.ticker));
+    for (const stock of (stocksD && stocksD.stocks) || []) {
+      if (stock.ticker && !seen.has(stock.ticker) && prices?.[stock.ticker]?.c?.length) {
+        seen.add(stock.ticker);
+        out.push(stock);
+      }
+      const xtk = stock.xetra?.t;
+      if (xtk && !seen.has(xtk) && prices?.[xtk]?.c?.length) {
+        seen.add(xtk);
+        out.push({ ticker: xtk, name: stock.name, isin: stock.isin || "" });
+      }
+    }
+    return out.sort((a, b) => a.ticker.localeCompare(b.ticker));
   }, [stocksD, prices]);
   const L = (a, b) => (lang === "en" ? b : a);
   if (pf.loading || !prices) return <div><PageHead title={t("portfolio")} /><div className="grid gap-4 md:grid-cols-3"><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" /></div><Skeleton className="mt-6 h-80" /></div>;
@@ -564,7 +561,7 @@ export default function PortfolioPage() {
         })()}
         <p className="mt-3 text-[11px] text-cream-500">{portfolioCloudConfigured()
           ? L("Lozinka se ne šalje cloud servisu i ne može da se vrati ako je zaboraviš. Za otvaranje na drugom uređaju treba ti samo isto ime i lozinka.", "Your password is never sent to the cloud service and cannot be recovered if forgotten. To open it on another device, you only need the same name and password.")
-          : L("Cloud čuvanje još nije podešeno. Lokalni portfolio možeš da koristiš kao i do sada. Cloud opcije će se pojaviti kada povežemo bazu.", "Cloud storage is not set up yet. You can keep using your local portfolio. Cloud options will appear once the database is connected.")}</p>
+          : L("Cloud čuvanje još nije podešeno. Portfolio u ovom pregledaču ostaje samo u memoriji trenutne sesije.", "Cloud storage is not configured yet. Your portfolio stays in session memory only.")}</p>
       </Card>
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {[[t("totalValue"), tv, (x) => eur(x, 0, lang), null], [t("invested"), tc, (x) => eur(x, 0, lang), null],

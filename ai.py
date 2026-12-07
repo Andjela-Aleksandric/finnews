@@ -1,5 +1,4 @@
-"""Prevod i sažeci. Sa Anthropic API ključem koristi Claude; bez ključa radi osnovni režim
-(besplatan Google prevod preko deep-translator + ekstraktivni sažetak)."""
+"""Prevod i sažeci. Besplatan Google prevod, ekstraktivni sažeci i lokalni Ollama model."""
 import json
 import os
 import re
@@ -8,8 +7,6 @@ from collections import Counter
 import db
 
 CONFIG = db.DATA_DIR / "config.json"
-FAST_MODEL = "claude-haiku-5-5"     # prevod, kratka objašnjenja
-SMART_MODEL = "claude-sonnet-5-5"   # dnevni brief
 
 CYR = "абвгдђежзијклљмнњопрстћуфхцчџшАБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ"
 LAT = ["a", "b", "v", "g", "d", "đ", "e", "ž", "z", "i", "j", "k", "l", "lj", "m", "n", "nj", "o", "p",
@@ -40,14 +37,6 @@ def save_config(cfg):
         pass
 
 
-def api_key():
-    return os.environ.get("ANTHROPIC_API_KEY") or load_config().get("anthropic_api_key")
-
-
-def has_key():
-    return bool(api_key())
-
-
 def script():
     return load_config().get("sr_script", "latinica")
 
@@ -60,7 +49,7 @@ def ollama_model():
 
 
 def ollama_on():
-    """Lokalni AI (Ollama) - besplatan, radi na tvom Mac-u, bez ključa i bez slanja podataka napolje."""
+    """Lokalni AI (Ollama) - besplatan, bez ključa i bez slanja podataka napolje."""
     import requests
     try:
         r = requests.get(f"{OLLAMA}/api/tags", timeout=1.5)
@@ -71,11 +60,11 @@ def ollama_on():
 
 
 def llm_on():
-    return has_key() or ollama_on()
+    return ollama_on()
 
 
 def llm_name():
-    return "Claude" if has_key() else (f"lokalni AI ({ollama_model()})" if ollama_on() else "")
+    return f"lokalni AI ({ollama_model()})" if ollama_on() else ""
 
 
 def _ollama(prompt, max_tokens=2000):
@@ -89,23 +78,17 @@ def _ollama(prompt, max_tokens=2000):
     return re.sub(r"<think>.*?</think>", "", out, flags=re.S).strip()
 
 
-def _claude(prompt, model=FAST_MODEL, max_tokens=4000):
-    """Generativni AI: Claude ako postoji ključ, inače lokalni model preko Ollame."""
-    if not has_key():
-        out = _ollama(prompt, max_tokens)
-        return to_latin(out) if script() != "ćirilica" and re.search("[а-яА-ЯђћџљњЂЋЏЉЊ]", out) else out
-    import anthropic
-    client = anthropic.Anthropic(api_key=api_key())
-    msg = client.messages.create(model=model, max_tokens=max_tokens,
-                                 messages=[{"role": "user", "content": prompt}])
-    return "".join(b.text for b in msg.content if getattr(b, "type", "") == "text").strip()
+def _generate(prompt, max_tokens=4000):
+    """Generativni tekst preko lokalnog Ollama modela."""
+    out = _ollama(prompt, max_tokens)
+    return to_latin(out) if script() != "ćirilica" and re.search("[а-яА-ЯђћџљњЂЋЏЉЊ]", out) else out
 
 
 def _lang_instr(lang):
     if lang == "sr":
         return ("srpski jezik, " + ("ćirilica" if script() == "ćirilica" else "latinica") +
                 ". Koristi ustaljenu srpsku finansijsku terminologiju; engleski termin dodaj u zagradi samo "
-                "kad srpski nije ustaljen. Koristi kratku crtu (-), nikad dugu (—).")
+                "kad srpski nije ustaljen. Koristi kratku crtu (-), nikad dugu.")
     return "English. Use a short hyphen (-) instead of em-dashes."
 
 
@@ -114,32 +97,7 @@ def translate_items(pairs, lang):
     """pairs: lista (naslov, opis). Vraća listu (naslov, opis) na ciljnom jeziku."""
     if not pairs:
         return []
-    if has_key():
-        out = []
-        for i in range(0, len(pairs), 15):
-            chunk = pairs[i:i + 15]
-            try:
-                out += _claude_translate(chunk, lang)
-            except Exception:  # noqa: BLE001
-                out += _free_translate(chunk, lang)
-        return out
     return _free_translate(pairs, lang)
-
-
-def _claude_translate(chunk, lang):
-    data = [{"t": t, "s": (s or "")[:700]} for t, s in chunk]
-    prompt = (f"Translate these financial news items into {_lang_instr(lang)}\n"
-              "Keep tickers, company names, numbers and currencies unchanged. "
-              "Return ONLY a JSON array of objects {\"t\": title, \"s\": summary}, same order and length.\n\n"
-              + json.dumps(data, ensure_ascii=False))
-    text = _claude(prompt)
-    arr = json.loads(text[text.find("["): text.rfind("]") + 1])
-    if len(arr) != len(chunk):
-        raise ValueError("length mismatch")
-    res = [(a.get("t", ""), a.get("s", "")) for a in arr]
-    if lang == "sr" and script() != "ćirilica":
-        res = [(to_latin(t), to_latin(s)) for t, s in res]
-    return res
 
 
 LAST_ERROR = None  # poslednja greška besplatnog prevoda (prikazuje se u aplikaciji)
@@ -371,7 +329,7 @@ def explain_item(item, lang):
               "i zašto bi to moglo biti važno za investitore. Razdvoji potvrđenu činjenicu od mogućeg tumačenja. "
               "Ne izmišljaj brojke, uzroke ili reakciju tržišta; ako je opis prekratak, jasno reci šta nedostaje.\n\n"
               f"Izvor: {item['source']}\nNaslov: {item['title']}\nOpis: {item.get('summary') or '-'}")
-    return _claude(prompt, FAST_MODEL, 800)
+    return _generate(prompt, 800)
 
 
 def daily_brief(day, news, research, lang, translations=None):
@@ -393,15 +351,14 @@ def daily_brief(day, news, research, lang, translations=None):
                   "sources; cite each point with a markdown link like [Bloomberg](url); be concise, "
                   "bullet points under headings.\n\nNEWS:\n" + "\n".join(lines) +
                   "\n\nRESEARCH:\n" + ("\n".join(rlines) or "-"))
-        return _claude(prompt, SMART_MODEL, 3000)
+        return _generate(prompt, 3000)
 
-    # osnovni režim bez AI
+    # osnovni režim bez lokalnog AI modela
     translations = translations or {}
     title = "Dnevni pregled" if lang == "sr" else "Daily overview"
     parts = [f"## {title} - {day}",
-             "_Osnovni režim: najvažnije vesti po kategorijama. Za pravi AI sažetak dodaj Anthropic API "
-             "ključ u Podešavanjima._" if lang == "sr" else
-             "_Basic mode: top stories by category. Add an Anthropic API key in Settings for an AI brief._"]
+             "_Osnovni režim: najvažnije vesti po kategorijama. Pokreni lokalni Ollama model za AI sažetak._" if lang == "sr" else
+             "_Basic mode: top stories by category. Run the local Ollama model for an AI brief._"]
     by_cat = {}
     for it in news + research:
         by_cat.setdefault(it["category"], []).append(it)
@@ -443,7 +400,7 @@ def summarize_article(title, text, lang):
                   "Ne nagađaj i ne izmišljaj podatke; ako su dostupni samo naslov/opis ili je dokaz nepotpun, "
                   "jasno navedi ograničenje.\n\n"
                   f"NASLOV: {title}\n\nTEKST:\n{text[:14000]}")
-        return _claude(prompt, FAST_MODEL, 1000)
+        return _generate(prompt, 1000)
     sents = extractive_summary(re.sub(r"\s+", " ", text), 5)
     if lang == "sr":
         sents = _free_chunk(sents, "sr")
@@ -452,21 +409,9 @@ def summarize_article(title, text, lang):
 
 def translate_full(text, lang):
     """Prevod celog članka uz očuvane pasuse."""
-    if has_key():
-        out = []
-        for ch in _chunks(text, 6000):
-            prompt = (f"Prevedi ceo tekst ispod na: {_lang_instr(lang)}\n"
-                      "Zadrži sve pasuse i prelome redova, ništa ne izostavljaj i ne dodaji. Vrati samo prevod.\n\n" + ch)
-            try:
-                tr = _claude(prompt, FAST_MODEL, 4000)
-            except Exception:  # noqa: BLE001
-                tr = _free_chunk(ch, lang)
-            out.append(tr)
-        res = "\n".join(out)
-    else:
-        from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(4) as ex:  # delovi teksta se prevode paralelno
-            res = "\n".join(ex.map(lambda ch: _free_chunk(ch, lang), _chunks(text, 4000)))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(4) as ex:
+        res = "\n".join(ex.map(lambda ch: _free_chunk(ch, lang), _chunks(text, 4000)))
     return to_latin(res) if lang == "sr" and script() != "ćirilica" else res
 
 
@@ -502,7 +447,7 @@ def analyze_paper(title, abstract, conclusion, lang, thesis=""):
               "nedostaje, označi ga kao nedostupan.\n\n"
               f"MOJ MASTER RAD: {thesis}\n\nNASLOV: {title}\n\nABSTRACT: {abstract[:4000]}\n\n"
               f"ZAKLJUČAK: {(conclusion or '-')[:6000]}")
-    return _claude(prompt, FAST_MODEL, 1200)
+    return _generate(prompt, 1200)
 
 
 def phd_ideas(thesis, papers, gaps, lang):
@@ -519,14 +464,14 @@ def phd_ideas(thesis, papers, gaps, lang):
               "Na kraju tabela: tema | izvodljivost (1-5) | novina (1-5) | potencijal za objavu (1-5). "
               "Ne izmišljaj radove - citiraj samo sa liste.\n\n"
               f"MOJ MASTER RAD:\n{thesis}\n\nSTUDIJE:\n{plist}\n\nPRAZNINE I BUDUĆA ISTRAŽIVANJA (iz zaključaka):\n{glist}")
-    return _claude(prompt, SMART_MODEL, 4000)
+    return _generate(prompt, 4000)
 
 
 def findings(papers, lang):
     """Ključni nalaz svake studije u 1-2 rečenice. papers: dict-ovi sa id, title, abstract (+ conclusion)."""
     if not papers:
         return {}
-    if has_key() or ollama_on():
+    if ollama_on():
         out = {}
         for k in range(0, len(papers), 10):
             chunk = papers[k:k + 10]
@@ -539,7 +484,7 @@ def findings(papers, lang):
                       "'Studija istražuje'. Ako nema brojčanog rezultata, nemoj ga izmišljati. Vrati SAMO JSON listu "
                       "objekata {\"id\": ..., \"f\": ...}.\n\n" + json.dumps(data, ensure_ascii=False))
             try:
-                txt = _claude(prompt, FAST_MODEL, 2500)
+                txt = _generate(prompt, 2500)
                 for o in json.loads(txt[txt.find("["): txt.rfind("]") + 1]):
                     f = o.get("f", "")
                     out[o.get("id")] = to_latin(f) if lang == "sr" and script() != "ćirilica" else f
@@ -571,7 +516,7 @@ def research_review(topic_label, period_label, items, lang):
               "osnovu nalaza studija ispod. Struktura (## naslovi): Glavni zaključci (3-6 tačaka, svaki sa linkom na "
               "studije), Gde se studije slažu, Gde se razilaze ili su rezultati mešoviti, Metode i podaci koji dominiraju, "
               "Otvorena pitanja. Samo iz navedenih nalaza, bez izmišljanja.\n\nSTUDIJE:\n" + lst)
-    return _claude(prompt, SMART_MODEL, 2500)
+    return _generate(prompt, 2500)
 
 
 
@@ -669,7 +614,7 @@ def quick_summary(text, lang, source_lang="en", n=5):
                   "navedi šta nedostaje. Vrati samo kratku markdown listu, bez uvoda.\n\n"
                   f"TEKST VESTI:\n{flat[:11000]}")
         try:
-            summary = _claude(prompt, FAST_MODEL, 850)
+            summary = _generate(prompt, 850)
             if summary:
                 return summary
         except Exception:  # noqa: BLE001

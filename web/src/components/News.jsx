@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { BookOpen, Bookmark, BookmarkCheck, ExternalLink, FileText, Layers, Lock, Sparkles } from "lucide-react";
 import { countOf, plural, useLang, useT } from "../lib/i18n";
 import { cls, itAi, itDesc, itSum, itTitle, srcColor, timeAgo } from "../lib/fmt";
-import { loadTexts, owner } from "../lib/github";
+import { loadTexts } from "../lib/github";
 import { AiToggle, Badge, Sheet, Skeleton } from "./ui";
 
 export const AppCtx = createContext(null);
@@ -109,7 +109,7 @@ export function Reader({ it, onClose }) {
   const [txt, setTxt] = useState(undefined);
   const [showOrig, setShowOrig] = useState(false);
   const [showAi, setShowAi] = useState(false);
-  const isOwner = !!owner.get();
+  const isOwner = app.isOwner;
   useEffect(() => {
     setTxt(undefined); setShowOrig(false); setShowAi(false);
     if (!it) return;

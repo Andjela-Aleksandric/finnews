@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { owner } from "./github";
 
 const LOCAL_KEY = "fn_portfolio_local_v1";
-const emptyPortfolio = () => ({ version: 1, changed: "", txns: [], assets: [], watchlist: [] });
+const emptyPortfolio = () => ({ version: 1, changed: "", txns: [], assets: [], watchlist: [], reader: null });
 let shared = { initialized: false, loading: true, state: null, error: null, migrationWarning: null };
 const subscribers = new Set();
 
@@ -51,6 +52,9 @@ export function usePortfolio() {
 
   const save = useCallback(async (state) => {
     const saved = { ...emptyPortfolio(), ...state, changed: new Date().toISOString() };
+    if (saved.reader && saved.reader.repo && saved.reader.token) {
+      owner.set(saved.reader);
+    }
     publish({ initialized: true, loading: false, state: saved, error: null, dirty: true });
     return saved;
   }, []);

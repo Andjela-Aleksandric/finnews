@@ -68,12 +68,6 @@ def run(con=None, log=print, light=False):
     if cfg.get("auto_read", True):
         prepare_reading(con, lang, log=log)
 
-    try:  # portfolio sa telefona (cloud verzija)
-        import cloud_sync
-        if cloud_sync.enabled():
-            log(f"  portfolio sinhronizacija: {cloud_sync.pull(con)}")
-    except Exception as ex:  # noqa: BLE001
-        log(f"  ! sinhronizacija: {ex}")
     try:  # akcije i traka tržišta
         stocks.refresh_info(con)
         stocks.refresh_listings(con)
