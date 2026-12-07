@@ -201,6 +201,7 @@ def polish_sr(text):
     # tačka-zarez se ne koristi u srpskim rečenicama: novu misao počinje tačka
     out = re.sub(r"\s*;\s+(\S)", lambda m: ". " + m.group(1)[:1].upper() + m.group(1)[1:], out)
     out = re.sub(r"\s*;\s*$", ".", out, flags=re.M)
+    out = out.replace("\u2014", "-").replace("\u2013", "-")
     return out
 
 

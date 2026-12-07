@@ -168,7 +168,11 @@ def _store_price_frame(con, tickers, df):
             s = df[t]["Close"] if len(tickers) > 1 else df["Close"]
             if hasattr(s, "columns"):
                 s = s.iloc[:, 0]
-            rows = [(t, idx.strftime("%Y-%m-%d"), float(v)) for idx, v in s.dropna().items() if v == v]
+            rows = [
+                (t, idx.strftime("%Y-%m-%d"), float(v))
+                for idx, v in s.dropna().items()
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v)) and float(v) > 0
+            ]
             if rows:
                 con.executemany("INSERT OR REPLACE INTO prices VALUES(?,?,?)", rows)
                 n += 1
@@ -596,12 +600,12 @@ def apply_tax_preferences(ranked, con):
 
 
 def market_strip(con):
-    """Poslednja vrednost i dnevna promena za traku tržišta."""
+    """Poslednja vrednost, dnevna promena i datum poslednjeg zapisa za traku tržišta."""
     _init(con)
     out = []
     for t, name, dec in MARKETS:
-        rows = con.execute("SELECT close FROM prices WHERE ticker=? ORDER BY d DESC LIMIT 2", (t,)).fetchall()
-        if len(rows) == 2 and rows[1]["close"]:
+        rows = con.execute("SELECT d, close FROM prices WHERE ticker=? ORDER BY d DESC LIMIT 2", (t,)).fetchall()
+        if len(rows) == 2 and rows[1]["close"] and rows[0]["close"]:
             v = rows[0]["close"] / (10 if t == "^TNX" and rows[0]["close"] > 20 else 1)
-            out.append((name, v, rows[0]["close"] / rows[1]["close"] - 1, dec))
+            out.append((name, v, rows[0]["close"] / rows[1]["close"] - 1, dec, rows[0]["d"]))
     return out

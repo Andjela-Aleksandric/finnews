@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@huggingface/transformers": "3.7.5",
@@ -18,10 +20,14 @@
     "react-dom": "18.3.1"
   },
   "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "4.3.3",
     "autoprefixer": "10.4.20",
     "postcss": "8.4.49",
     "tailwindcss": "3.4.15",
-    "vite": "5.4.11"
+    "typescript": "^7.0.2",
+    "vite": "5.4.11",
+    "vitest": "^2.1.9"
   }
 }
