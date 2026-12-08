@@ -1,5 +1,4 @@
 import { Suspense, lazy, useState } from "react";
-import { motion } from "framer-motion";
 import { ArrowDownRight, ArrowUpRight, Check, ChevronRight, Copy, Minus, ShieldAlert, Sparkles, TrendingDown, TrendingUp, X } from "lucide-react";
 import { useLang, useT } from "../lib/i18n";
 import { cls, num, pct, srcColor, upDown, itTitle, timeAgo } from "../lib/fmt";
@@ -26,7 +25,7 @@ function copy(txt, lang) {
   try { navigator.clipboard.writeText(txt); toast((lang === "en" ? "Copied: " : "Kopirano: ") + txt); } catch { /* */ }
 }
 
-// cena na matičnoj berzi i na Xetri (za Erste broker)
+// Cena na matičnoj berzi i na Xetri.
 export function Listings({ s, compact = false }) {
   const { lang } = useLang();
   const home = usExchange(s.ticker);
@@ -121,13 +120,13 @@ export function Checklist({ items }) {
       </div>
       <div className="grid gap-1 sm:grid-cols-2">
         {items.map(([sr, en, v], i) => (
-          <motion.div key={i} initial={{ opacity: 0, x: -6 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.03 }}
+          <div key={i}
             className="flex items-center gap-2 rounded-md px-1.5 py-1 text-[13px] transition-colors hover:bg-ink-750">
             <span className={cls("grid h-5 w-5 shrink-0 place-items-center rounded-full", v === true ? "bg-up/15 text-up" : v === false ? "bg-down/15 text-down" : "bg-ink-600 text-cream-500")}>
               {v === true ? <Check size={12} /> : v === false ? <X size={12} /> : <Minus size={12} />}
             </span>
             <span className={v === null ? "text-cream-500" : "text-cream-200"}>{lang === "en" ? en : sr}</span>
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>
@@ -170,6 +169,12 @@ export function OppCard({ s, prices, i = 0, compact = false, sectors, showChart 
         <Gauge value={s.opp} size={56} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2"><span className="truncate font-display text-[1.02rem] font-semibold text-cream-50">{s.name}</span><TierBadge tier={s.tier} /></div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-cream-400">
+            <span>{usExchange(s.ticker) === "SAD" ? (lang === "en" ? "US" : "SAD") : usExchange(s.ticker)} <b className="text-cream-100">{s.ticker}</b></span>
+            {s.xetra && s.xetra.t && s.xetra.t !== s.ticker && (
+              <span>· {s.xetra.ex || "XETRA"} <b className="text-wine-400">{s.xetra.t}</b></span>
+            )}
+          </div>
           <div className="mt-0.5 line-clamp-1 text-xs text-cream-400">{s.brief && (s.brief[lang] || s.brief.sr)}</div>
           <div className="mt-0.5 flex items-center gap-2 text-xs"><span className="text-down">{pct(s.dd, 0, lang)} {t("fromHigh")}</span>
             {s.upside ? <span className="text-up">{lang === "en" ? "target" : "cilj"} {pct(s.upside, 0, lang)}</span> : null}</div>
@@ -212,7 +217,7 @@ export function OppCard({ s, prices, i = 0, compact = false, sectors, showChart 
       <WhyRisk s={s} />
       <button onClick={() => setOpen((x) => !x)} className="btn-ghost -ml-3 mt-3 text-xs">{open ? "▲" : "▼"} {lang === "en" ? "Checklist, news and position size" : "Provera, vesti i veličina pozicije"}</button>
       {open && (
-        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="overflow-hidden">
+        <div className="overflow-hidden">
           <div className="mt-2 rounded-xl border border-ink-600 bg-ink-850/60 p-4"><Checklist items={s.check} /></div>
           {tierSize && s.tier && (
             <div className="mt-3 rounded-xl border border-ink-600 bg-ink-850/60 p-3.5 text-sm text-cream-300">
@@ -233,7 +238,7 @@ export function OppCard({ s, prices, i = 0, compact = false, sectors, showChart 
               </ul>
             </div>
           )}
-        </motion.div>
+        </div>
       )}
     </Card>
   );
