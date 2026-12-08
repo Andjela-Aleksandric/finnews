@@ -5,7 +5,7 @@ import { cls, timeAgo } from "../lib/fmt";
 import { getMeta } from "../lib/data";
 import { owner, testOwner } from "../lib/github";
 import { usePortfolio } from "../lib/usePortfolio";
-import { LangSwitch, PageHead } from "../components/Shell";
+import { LangSwitch, PageHead, ThemeSwitch } from "../components/Shell";
 import { useApp } from "../components/News";
 import { Card, SectionTitle, toast } from "../components/ui";
 
@@ -63,6 +63,10 @@ export default function SettingsPage() {
 
       <SectionTitle>{L("Prikaz", "Display")}</SectionTitle>
       <Card hover={false} className="divide-y divide-ink-600/70">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-4">
+          <span>{L("Tema prikaza", "Appearance")}</span>
+          <ThemeSwitch />
+        </div>
         <div className="flex items-center justify-between gap-4 p-4"><span>{t("language")}</span><LangSwitch /></div>
         <label className="flex cursor-pointer items-center justify-between gap-4 p-4">
           <span>{L("Prikazuj vesti na originalnom jeziku (bez prevoda)", "Show stories in their original language")}</span>
@@ -94,8 +98,8 @@ export default function SettingsPage() {
         <div className="p-4">
           <div className="font-semibold text-cream-100">{L("Lokalna podešavanja pregledača", "Local browser preferences")}</div>
           <p className="mt-1 leading-relaxed text-cream-300">
-            {L("U localStorage idu samo jezik prikaza, izbor originalnog jezika vesti, oznaka da je preuzet RAG model i lista sačuvanih vesti. Nijedan finansijski podatak ni token se ne čuva u localStorage-u.",
-              "Only display language, original-language toggle, RAG model cache flag and bookmarked public stories are stored in localStorage. No financial data or tokens are written there.")}
+            {L("U localStorage idu samo tema prikaza, jezik, izbor originalnog jezika vesti, oznaka da je preuzet RAG model i lista sačuvanih vesti. Nijedan finansijski podatak ni token se ne čuva u localStorage-u.",
+              "Only theme preference, display language, original-language toggle, RAG model cache flag and bookmarked public stories are stored in localStorage. No financial data or tokens are written there.")}
           </p>
         </div>
       </Card>

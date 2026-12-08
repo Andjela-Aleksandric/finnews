@@ -5,7 +5,7 @@ import { countOf, plural, useLang, useT } from "../lib/i18n";
 import { cls } from "../lib/fmt";
 import { useData } from "../lib/data";
 import { PageHead, useRoute } from "../components/Shell";
-import { Card, Chip, Empty, Segmented, SectionTitle, Select, Skeleton, Tabs } from "../components/ui";
+import { Card, Chip, Empty, ProvenanceBadge, Segmented, SectionTitle, Select, Skeleton, Tabs } from "../components/ui";
 import { TabPanel } from "../components/ui";
 import { AiDigest, FindingCard, FindingText, findingsIn } from "../components/Summary";
 
@@ -186,7 +186,7 @@ export default function ResearchPage() {
   }, [r, q, topic, tab, topicMonths]);
   return (
     <div>
-      <PageHead title={t("research")} sub={lang === "en" ? "What the studies actually found - each one's key result in a sentence or two - plus the newest papers, the classics and PhD ideas." : "Šta su studije zaista pokazale - ključni rezultat svake u rečenici-dve - uz najnovije radove, klasike i ideje za doktorat."} />
+      <PageHead title={t("research")} sub={lang === "en" ? "What the studies actually found - each one's key result in a sentence or two - plus the newest papers, the classics and PhD ideas." : "Šta su studije zaista pokazale - ključni rezultat svake u rečenici-dve - uz najnovije radove, klasike i ideje za doktorat."} right={<ProvenanceBadge provenance={r?.provenance} />} />
       <Tabs value={tab} onChange={(v) => setQuery({ tab: v })} options={[["find", t("keyFindings"), <Sparkles size={15} key="a" />], ["papers", t("papers"), <FlaskConical size={15} key="b" />],
         ["phd", t("phd"), <GraduationCap size={15} key="c" />], ["classics", t("classics"), <BookMarked size={15} key="d" />]]} />
       <TabPanel k={tab}>

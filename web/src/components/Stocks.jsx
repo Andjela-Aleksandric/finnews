@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowDownRight, ArrowUpRight, Check, ChevronRight, Copy, Minus, ShieldAlert, Sparkles, TrendingDown, TrendingUp, X } from "lucide-react";
 import { useLang, useT } from "../lib/i18n";
@@ -7,7 +7,7 @@ import { series } from "../lib/data";
 import { useRoute } from "./Shell";
 import { useApp } from "./News";
 import { Badge, Card, Gauge, Spark, toast } from "./ui";
-import PriceChart from "./PriceChart";
+const PriceChart = lazy(() => import("./PriceChart"));
 
 export const secName = (s, lang, map) => (lang === "sr" ? (map && map[s.sector]) || s.sector_sr || s.sector : s.sector) || "ETF";
 export const TIER_COLOR = { core: "#D9AE5F", growth: "#5FE39A", spec: "#A99C93" };
@@ -208,7 +208,7 @@ export function OppCard({ s, prices, i = 0, compact = false, sectors, showChart 
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: SETUP_COLOR[s.setup] }} />{st}
         </div>
       )}
-      {showChart && prices && <div className="-mx-1 mt-4"><PriceChart data={series(prices, s.ticker)} days={183} height={190} sma /></div>}
+      {showChart && prices && <div className="-mx-1 mt-4"><Suspense fallback={<div className="h-[190px]" />}><PriceChart data={series(prices, s.ticker)} days={183} height={190} sma /></Suspense></div>}
       <WhyRisk s={s} />
       <button onClick={() => setOpen((x) => !x)} className="btn-ghost -ml-3 mt-3 text-xs">{open ? "▲" : "▼"} {lang === "en" ? "Checklist, news and position size" : "Provera, vesti i veličina pozicije"}</button>
       {open && (

@@ -9,7 +9,7 @@ import { periodOpts } from "../lib/sections";
 import { PageHead, useRoute } from "../components/Shell";
 import { NewsCard } from "../components/News";
 import { NewsBrief } from "../components/Summary";
-import { Badge, Card, Chip, DropItem, Empty, Popover, Segmented, SectionTitle, Select, Sheet, Skeleton, Tabs } from "../components/ui";
+import { Badge, Card, Chip, DropItem, Empty, Popover, ProvenanceBadge, Segmented, SectionTitle, Select, Sheet, Skeleton, Tabs } from "../components/ui";
 import { TabPanel } from "../components/ui";
 import { Brief, Checklist, Listings, OppCard, StockCard, ThemeCard, TierBadge, WhyRisk, secName } from "../components/Stocks";
 import PriceChart from "../components/PriceChart";
@@ -964,7 +964,7 @@ export default function StocksPage() {
   const visibleSectors = sectors.filter((sector) => !sectorSearch.trim() || sn(sector).toLocaleLowerCase().includes(sectorSearch.trim().toLocaleLowerCase()) || sector.toLocaleLowerCase().includes(sectorSearch.trim().toLocaleLowerCase()));
   return (
     <div>
-      <PageHead title={t("stocks")} sub={lang === "en" ? "Today's opportunities, every stock on your list with its chart, and the themes moving the market." : "Današnje prilike, sve akcije sa tvoje liste sa grafikonima i teme koje pokreću tržište."} />
+      <PageHead title={t("stocks")} sub={lang === "en" ? "Today's opportunities, public stocks and UCITS ETFs with charts, and the themes moving the market." : "Današnje prilike, javna lista akcija i UCITS ETF-ova sa grafikonima i teme koje pokreću tržište."} right={<ProvenanceBadge provenance={data?.provenance} />} />
       <Tabs value={tab} onChange={(v) => setQuery({ tab: v })} options={[["opp", t("oppNow"), <Sparkles size={15} key="i" />], ["all", t("explore"), <Compass size={15} key="i" />],
         ["markets", t("markets"), <LineChart size={15} key="i" />], ["themes", t("themes"), <Flame size={15} key="i" />], ["etfs", lang === "en" ? "ETFs" : "ETF-ovi", <LineChart size={15} key="i" />]]} />
       <TabPanel k={tab}>
