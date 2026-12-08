@@ -8,6 +8,7 @@ export default function CommandPalette({ open, onClose, navItems, go }) {
   const t = useT();
   const { lang } = useLang();
   const [q, setQ] = useState("");
+  const [scope, setScope] = useState("all");
   const [sel, setSel] = useState(0);
   const [data, setData] = useState({ stocks: [], news: [], papers: [] });
   const [ragLoading, setRagLoading] = useState(false);
@@ -91,39 +92,58 @@ export default function CommandPalette({ open, onClose, navItems, go }) {
       .map((item) => ({ kind: "page", label: item.label, icon: item.icon, path: "/" + item.path }));
     if (!s) return pages;
 
-    const st = data.stocks
-      .filter((x) => `${x.name || ""} ${x.ticker || ""} ${x.isin || ""} ${x.sector || ""}`.toLowerCase().includes(s))
-      .slice(0, 6)
-      .map((x) => ({
-        kind: "stock",
-        label: x.name || x.ticker,
-        sub: x.ticker + (x.isin ? ` · ${x.isin}` : ""),
-        path: "/akcije/" + encodeURIComponent(x.ticker),
-        ch: x.r1d,
-      }));
+    const st =
+      scope === "all" || scope === "stocks"
+        ? data.stocks
+            .filter((x) =>
+              `${x.name || ""} ${x.ticker || ""} ${x.xetra?.t || ""} ${x.isin || ""} ${x.sector || ""}`
+                .toLowerCase()
+                .includes(s),
+            )
+            .slice(0, scope === "stocks" ? 14 : 6)
+            .map((x) => ({
+              kind: "stock",
+              label: x.name || x.ticker,
+              sub: [x.ticker, x.xetra?.t && x.xetra.t !== x.ticker ? `XETRA ${x.xetra.t}` : "", x.isin || ""]
+                .filter(Boolean)
+                .join(" · "),
+              path: "/akcije/" + encodeURIComponent(x.ticker),
+              ch: x.r1d,
+            }))
+        : [];
 
-    const nw = data.news
-      .filter((x) => `${x.t || ""} ${itTitle(x, lang)}`.toLowerCase().includes(s))
-      .slice(0, 5)
-      .map((x) => ({
-        kind: "news",
-        label: itTitle(x, lang),
-        sub: `${x.s} · ${timeAgo(x.p, lang)}`,
-        path: "/vesti?open=" + x.id,
-      }));
+    const nw =
+      scope === "all" || scope === "news"
+        ? data.news
+            .filter((x) => `${x.t || ""} ${itTitle(x, lang)} ${x.tk || ""}`.toLowerCase().includes(s))
+            .slice(0, scope === "news" ? 12 : 5)
+            .map((x) => ({
+              kind: "news",
+              label: itTitle(x, lang),
+              sub: `${x.s} · ${timeAgo(x.p, lang)}`,
+              path: "/vesti?open=" + x.id,
+            }))
+        : [];
 
-    const pp = data.papers
-      .filter((x) => `${x.t || x.title || ""} ${x.venue || ""} ${x.authors || ""}`.toLowerCase().includes(s))
-      .slice(0, 4)
-      .map((x) => ({
-        kind: "paper",
-        label: x.t || x.title || "",
-        sub: `${x.venue || (lang === "en" ? "Research" : "Studija")}${x.year ? " · " + x.year : ""}`,
-        path: "/istrazivanja",
-      }));
+    const pp =
+      scope === "all" || scope === "papers"
+        ? data.papers
+            .filter((x) => `${x.t || x.title || ""} ${x.venue || ""} ${x.authors || ""}`.toLowerCase().includes(s))
+            .slice(0, scope === "papers" ? 12 : 4)
+            .map((x) => ({
+              kind: "paper",
+              label: x.t || x.title || "",
+              sub: `${x.venue || (lang === "en" ? "Research" : "Studija")}${x.year ? " · " + x.year : ""}`,
+              path: "/istrazivanja",
+            }))
+        : [];
 
-    return [...st, ...nw, ...pp, ...ragHits, ...pages.slice(0, 3)];
-  }, [q, data, lang, navItems, ragHits]);
+    const ragFiltered = ragHits.filter((r) =>
+      scope === "all" ? true : scope === "news" ? r.kind === "rag-news" : scope === "papers" ? r.kind === "rag-paper" : false,
+    );
+
+    return [...st, ...nw, ...pp, ...ragFiltered, ...(scope === "all" ? pages.slice(0, 3) : [])];
+  }, [q, scope, data, lang, navItems, ragHits]);
 
   const pick = (r) => {
     onClose();
@@ -199,6 +219,30 @@ export default function CommandPalette({ open, onClose, navItems, go }) {
           >
             <X size={16} />
           </button>
+        </div>
+
+        <div className="flex items-center gap-1.5 border-b border-ink-600 px-4 py-2">
+          {[
+            ["all", lang === "en" ? "All" : "Sve"],
+            ["stocks", lang === "en" ? "Stocks & ETFs" : "Akcije i ETF"],
+            ["news", lang === "en" ? "News" : "Vesti"],
+            ["papers", lang === "en" ? "Papers" : "Radovi"],
+          ].map(([k, lbl]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => {
+                setScope(k);
+                setSel(0);
+              }}
+              className={cls(
+                "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
+                scope === k ? "bg-wine-600 text-white" : "text-cream-400 hover:bg-ink-800 hover:text-cream-100",
+              )}
+            >
+              {lbl}
+            </button>
+          ))}
         </div>
 
         {ragError && (

@@ -122,6 +122,7 @@ export interface PortfolioState {
   reader?: ReaderConfig | null;
   cloudName?: string;
   settings?: Record<string, unknown>;
+  dividends?: unknown[];
 }
 
 export interface Position {
