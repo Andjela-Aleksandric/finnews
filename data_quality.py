@@ -298,6 +298,24 @@ def validate_export_dir(
         except Exception as ex:  # noqa: BLE001
             errors.append(f"macro.json: {ex}")
 
+    # 8) etf_lookthrough.json (ako postoji)
+    lt_path = data_dir / "etf_lookthrough.json"
+    if lt_path.exists():
+        try:
+            lt_doc = _load_strict_json(lt_path)
+            if not isinstance(lt_doc, dict) or not isinstance(lt_doc.get("etfs"), dict):
+                errors.append("etf_lookthrough.json: nedostaje etfs mapa")
+            else:
+                etfs_map = lt_doc["etfs"]
+                extra_etf = sorted(set(etfs_map.keys()) - pub_ucits)
+                if extra_etf:
+                    errors.append(f"etf_lookthrough.json: ETF van javne UCITS liste: {extra_etf[:10]}")
+                if len(etfs_map) < 30:
+                    errors.append(f"etf_lookthrough.json: premalo UCITS ETF-ova ({len(etfs_map)} < 30)")
+                summary["etf_lookthrough"] = len(etfs_map)
+        except Exception as ex:  # noqa: BLE001
+            errors.append(f"etf_lookthrough.json: {ex}")
+
     return len(errors) == 0, errors, summary
 
 

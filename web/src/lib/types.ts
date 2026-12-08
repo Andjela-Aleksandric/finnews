@@ -121,6 +121,7 @@ export interface PortfolioState {
   watchlist: unknown[];
   reader?: ReaderConfig | null;
   cloudName?: string;
+  settings?: Record<string, unknown>;
 }
 
 export interface Position {
