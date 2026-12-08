@@ -320,25 +320,28 @@ function IndicatorCard({ item, en, L }) {
       onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) { event.preventDefault(); setFlipped((value) => !value); } }}>
       <motion.div className="h-full" style={{ transformPerspective: 1100 }} key={flipped ? "back" : "front"} initial={{ opacity: 0, rotateY: flipped ? -80 : 80 }} animate={{ opacity: 1, rotateY: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
         {!flipped ? (
-          <Card hover={false} className="indicator-face flex h-full min-h-[390px] flex-col p-4 md:p-5">
+          <Card hover={false} className="indicator-face flex h-full min-h-[320px] flex-col p-4 md:min-h-[390px] md:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h3 className="min-w-0 flex-1 font-display text-lg font-semibold leading-snug text-cream-50"><span className="marker">{title}</span></h3>
-              <span className="rounded-full border border-wine-400/60 bg-wine-700/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-wine-200">{en ? TAGS_EN[item.tag] || item.tag : item.tag}</span>
+              <span className="shrink-0 rounded-full border border-wine-400/60 bg-wine-700/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-wine-200">{en ? TAGS_EN[item.tag] || item.tag : item.tag}</span>
             </div>
             <p className="score-copy mt-3 text-sm leading-relaxed text-cream-100">{en ? text.desc || item.sr : item.sr}</p>
             <div className="mt-3 space-y-2 text-sm">
               <p><b className="marker marker-green text-up font-semibold">{L("Povoljnije:", "More favorable:")}</b> <span className="text-cream-300">{en ? text.good || item.good : item.good}</span></p>
               <p><b className="marker text-gold-400">{L("Oprez:", "Caution:")}</b> <span className="text-cream-300">{en ? text.caution || item.caution : item.caution}</span></p>
             </div>
-            <button type="button" onClick={(event) => { event.stopPropagation(); setFlipped(true); }} aria-label={L("Otvori formulu i praktičnu primenu", "Show formula and practical use")}
-              className="flip-btn mt-auto">
-              <RotateCw size={15} className="transition-transform duration-500" />{L("Formula i praktična primena", "Formula and practical use")}
-            </button>
+            <div className="mt-auto pt-4">
+              <button type="button" onClick={(event) => { event.stopPropagation(); setFlipped(true); }} aria-label={L("Otvori formulu i praktičnu primenu", "Show formula and practical use")}
+                className="flip-btn !mt-0">
+                <RotateCw size={15} className="shrink-0 transition-transform duration-300" />
+                <span>{L("Formula i praktična primena", "Formula and practical use")}</span>
+              </button>
+            </div>
           </Card>
         ) : (
-          <Card hover={false} className="indicator-face indicator-back flex h-full min-h-[390px] flex-col border-gold-500/45 bg-ink-850 p-4 md:p-5">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="font-display text-lg font-semibold leading-snug text-cream-50">{title}</h3>
+          <Card hover={false} className="indicator-face indicator-back flex h-full min-h-[320px] flex-col border-gold-500/45 bg-ink-850 p-4 md:min-h-[390px] md:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <h3 className="min-w-0 flex-1 font-display text-lg font-semibold leading-snug text-cream-50">{title}</h3>
               <span className="shrink-0 rounded-full border border-gold-500/70 bg-gold-500/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-300">{L("Kako čitati", "How to use it")}</span>
             </div>
             <Paper title={L("Formula", "Formula")} f={FORMULAS[key]} fallback={detail[en ? 1 : 0]} en={en} />
@@ -346,10 +349,13 @@ function IndicatorCard({ item, en, L }) {
               <div className="stat-label">{L("Praktično", "In practice")}</div>
               <p className="mt-1.5 text-sm leading-relaxed text-cream-50">{detail[en ? 3 : 2]}</p>
             </div>
-            <button type="button" onClick={(event) => { event.stopPropagation(); setFlipped(false); }} aria-label={L("Vrati se na objašnjenje indikatora", "Return to indicator overview")}
-              className="flip-btn flip-btn-back">
-              <RotateCw size={15} className="transition-transform duration-500" />{L("Nazad na objašnjenje", "Back to overview")}
-            </button>
+            <div className="mt-auto pt-4">
+              <button type="button" onClick={(event) => { event.stopPropagation(); setFlipped(false); }} aria-label={L("Vrati se na objašnjenje indikatora", "Return to indicator overview")}
+                className="flip-btn flip-btn-back !mt-0">
+                <RotateCw size={15} className="shrink-0 transition-transform duration-300" />
+                <span>{L("Nazad na objašnjenje", "Back to overview")}</span>
+              </button>
+            </div>
           </Card>
         )}
       </motion.div>
