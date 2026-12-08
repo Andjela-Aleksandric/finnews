@@ -406,10 +406,16 @@ function ScoreBar({ L }) {
       </div>
 
       {/* traka od 100% sa istaknutim delom */}
-      <div className="weights-stack mt-4 flex h-3 w-full overflow-hidden rounded-full" onMouseLeave={() => setHov(null)}>
+      <div className="weights-stack mt-4 flex h-3.5 w-full overflow-hidden rounded-full" onMouseLeave={() => setHov(null)}>
         {rows.map((x, i) => (
-          <motion.span key={x.sr} onMouseEnter={() => setHov(i)} onClick={() => setSel(i)} className={"h-full cursor-pointer " + tone(parseFloat(x.value)) + (act === i ? " is-on" : "")}
-            initial={{ width: 0 }} whileInView={{ width: x.value }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.05 * i, ease: [0.22, 1, 0.36, 1] }} />
+          <span
+            key={x.sr}
+            onMouseEnter={() => setHov(i)}
+            onClick={() => setSel(i)}
+            style={{ width: x.value }}
+            title={`${L(x.sr, x.en)} (${x.value})`}
+            className={"block h-full cursor-pointer " + tone(parseFloat(x.value)) + (act === i ? " is-on" : "")}
+          />
         ))}
       </div>
 
@@ -423,9 +429,11 @@ function ScoreBar({ L }) {
                 className={"weight-row grid w-full grid-cols-[minmax(0,1fr)_3.2rem] items-center gap-x-3 gap-y-1.5 rounded-xl px-3 py-2 text-left" + (on ? " is-on" : "")}>
                 <span className={"truncate text-sm " + (on ? "font-semibold text-cream-50" : "text-cream-200")}>{L(x.sr, x.en)}</span>
                 <span className={"text-right font-mono text-base font-semibold " + (on ? "text-cream-50" : "text-cream-300")}>{x.value}</span>
-                <span className="col-span-2 h-2 overflow-hidden rounded-full bg-white/[0.06]">
-                  <motion.span className={"weight-fill block h-full rounded-full " + tone(v)} initial={{ width: 0 }} whileInView={{ width: `${(v / max) * 100}%` }} viewport={{ once: true }}
-                    transition={{ duration: 0.9, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }} />
+                <span className="col-span-2 h-2.5 overflow-hidden rounded-full bg-white/[0.08]">
+                  <span
+                    className={"weight-fill block h-full rounded-full transition-all duration-500 " + tone(v)}
+                    style={{ width: `${(v / max) * 100}%` }}
+                  />
                 </span>
               </button>
               <AnimatePresence initial={false}>
@@ -460,7 +468,9 @@ function ScoreBar({ L }) {
               </div>
               <div className="mt-4">
                 <div className="mb-1 flex justify-between text-xs text-cream-400"><span>{L("Udeo u ukupnoj oceni", "Share of the total score")}</span><span>{cur.value}</span></div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]"><motion.div key={cur.sr + "b"} className={"h-full rounded-full " + tone(w)} initial={{ width: 0 }} animate={{ width: cur.value }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} /></div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.08]">
+                  <div className={"h-full rounded-full transition-all duration-500 " + tone(w)} style={{ width: cur.value }} />
+                </div>
               </div>
             </motion.div>
           </AnimatePresence>

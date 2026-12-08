@@ -405,6 +405,37 @@ input[type="checkbox"] { accent-color: var(--accent); }
   border-color: var(--accent);
   color: #ffffff;
 }
+
+/* Dugme za okretanje na karticama ključnih finansijskih pokazatelja */
+.metric-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  padding: 0.32rem 0.78rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition:
+    transform var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) ease,
+    border-color var(--dur-2) ease,
+    color var(--dur-1) ease,
+    box-shadow var(--dur-2) ease;
+}
+.metric-front:hover .metric-btn,
+.metric-back:hover .metric-btn,
+.metric-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lift);
+}
 .btn svg,
 .btn-ghost svg {
   flex-shrink: 0;
