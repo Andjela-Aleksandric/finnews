@@ -8,7 +8,7 @@ const fmtDate = (t, lang) => {
   return d.toLocaleDateString(lang === "en" ? "en-GB" : "sr-Latn-RS", { day: "numeric", month: "short", year: "numeric" });
 };
 
-export default function PriceChart({ data, height = 340, sma = false, mini = false, valueFormat, days }) {
+export default function PriceChart({ data, smaSource, height = 340, sma = false, mini = false, valueFormat, days }) {
   const ref = useRef(null);
   const { lang } = useLang();
   const [hover, setHover] = useState(null);
@@ -39,17 +39,26 @@ export default function PriceChart({ data, height = 340, sma = false, mini = fal
       bottomColor: "rgba(0,0,0,0)", priceLineVisible: !mini, lastValueVisible: !mini, crosshairMarkerRadius: 5,
       crosshairMarkerBorderColor: "#0B0909", crosshairMarkerBackgroundColor: col });
     area.setData(data);
-    if (sma && data.length > 60) {
+    const full = smaSource && smaSource.length ? smaSource : data;
+    if (sma && full.length > 50) {
+      const startTime = data[0].time;
+      const endTime = data[data.length - 1].time;
       for (const [n, c] of [[50, "#E8475F"], [200, "#A99C93"]]) {
+        if (full.length < n) continue;
         const s = [];
         let sum = 0;
-        for (let i = 0; i < data.length; i++) {
-          sum += data[i].value;
-          if (i >= n) sum -= data[i - n].value;
-          if (i >= n - 1) s.push({ time: data[i].time, value: sum / n });
+        for (let i = 0; i < full.length; i++) {
+          sum += full[i].value;
+          if (i >= n) sum -= full[i - n].value;
+          if (i >= n - 1) {
+            const t = full[i].time;
+            if (t >= startTime && t <= endTime) s.push({ time: t, value: sum / n });
+          }
         }
-        const l = chart.addLineSeries({ color: c, lineWidth: 1, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-        l.setData(s);
+        if (s.length > 1) {
+          const l = chart.addLineSeries({ color: c, lineWidth: 1, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+          l.setData(s);
+        }
       }
     }
     if (cut && vis.length > 1) chart.timeScale().setVisibleRange({ from: vis[0].time, to: vis[vis.length - 1].time });
@@ -67,7 +76,7 @@ export default function PriceChart({ data, height = 340, sma = false, mini = fal
       });
     }
     return () => chart.remove();
-  }, [data, height, sma, mini, valueFormat, days]);
+  }, [data, smaSource, height, sma, mini, valueFormat, days]);
   if (mini) return <div ref={ref} style={{ height }} className="w-full" />;
   const en = lang === "en";
   const fmtV = (v) => (valueFormat ? valueFormat(v) : v.toFixed(2));
