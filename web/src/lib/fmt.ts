@@ -2,12 +2,8 @@ import type { Lang, NewsItem } from "./types";
 
 export const PALETTE = ["#C8285A", "#5FE39A", "#F6EDE4", "#FF4D63", "#D9AE5F", "#7A1A33", "#A99C93", "#2E9E5E"];
 
-const SOURCE_TONES = ["#E6DBD1", "#CDC1B7", "#A99C93"];
-
-export function srcColor(name = ""): string {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return SOURCE_TONES[h % SOURCE_TONES.length];
+export function srcColor(_name = ""): string {
+  return "var(--muted)";
 }
 
 export function num(v: number | null | undefined, d = 2, lang: Lang = "sr"): string {
