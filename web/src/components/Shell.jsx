@@ -174,39 +174,45 @@ function Ticker() {
     const tk = m.t || MARKET_BY_NAME[m.n];
     if (tk) go("/akcije/" + encodeURIComponent(tk));
   };
+  const renderItem = (m, i, dup = false) => (
+    <button
+      type="button"
+      key={`${dup ? "b" : "a"}-${i}`}
+      tabIndex={dup ? -1 : 0}
+      aria-hidden={dup || undefined}
+      onClick={() => open(m)}
+      title={
+        [
+          lang === "en" ? "Open chart" : "Otvori grafikon",
+          m.source ? m.source : "",
+          m.updated_at ? m.updated_at : "",
+          m.stale ? (lang === "en" ? "Stale" : "Kasni") : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      }
+      className="ticker-item flex shrink-0 items-baseline gap-2 border-r border-ink-600 px-4 py-2 text-left"
+    >
+      <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-cream-400">
+        {lang === "en" ? nameEn[m.n] || m.n : m.n}
+      </span>
+      <b className="font-mono text-sm font-semibold text-cream-50">{num(m.v, m.dec, lang)}</b>
+      <span className={cls("font-mono text-xs font-medium", m.ch >= 0 ? "text-up" : "text-down")}>
+        {m.ch >= 0 ? "▲" : "▼"} {num(Math.abs(m.ch) * 100, 2, lang)}%
+      </span>
+      {m.stale && (
+        <span className="rounded bg-wine-900/70 px-1 py-0.5 text-[9px] font-semibold uppercase text-wine-400">
+          {lang === "en" ? "Stale" : "Kasni"}
+        </span>
+      )}
+    </button>
+  );
   return (
-    <div className="no-scrollbar flex items-center overflow-x-auto rounded-xl border border-ink-600 bg-ink-850">
-      {items.map((m, i) => (
-        <button
-          type="button"
-          key={i}
-          onClick={() => open(m)}
-          title={
-            [
-              lang === "en" ? "Open chart" : "Otvori grafikon",
-              m.source ? m.source : "",
-              m.updated_at ? m.updated_at : "",
-              m.stale ? (lang === "en" ? "Stale" : "Kasni") : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")
-          }
-          className="ticker-item flex shrink-0 items-baseline gap-2 border-r border-ink-600 px-4 py-2 text-left last:border-r-0"
-        >
-          <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-cream-400">
-            {lang === "en" ? nameEn[m.n] || m.n : m.n}
-          </span>
-          <b className="font-mono text-sm font-semibold text-cream-50">{num(m.v, m.dec, lang)}</b>
-          <span className={cls("font-mono text-xs font-medium", m.ch >= 0 ? "text-up" : "text-down")}>
-            {m.ch >= 0 ? "▲" : "▼"} {num(Math.abs(m.ch) * 100, 2, lang)}%
-          </span>
-          {m.stale && (
-            <span className="rounded bg-wine-900/70 px-1 py-0.5 text-[9px] font-semibold uppercase text-wine-400">
-              {lang === "en" ? "Stale" : "Kasni"}
-            </span>
-          )}
-        </button>
-      ))}
+    <div className="ticker-wrap rounded-xl border border-ink-600 bg-ink-850">
+      <div className="ticker-track">
+        {items.map((m, i) => renderItem(m, i, false))}
+        {items.map((m, i) => renderItem(m, i, true))}
+      </div>
     </div>
   );
 }

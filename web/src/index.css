@@ -449,11 +449,88 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .nav-item:hover svg {
   transform: scale(1.08);
 }
+/* Traka tržišta na vrhu: glatko beskonačno kretanje, pauza na hover/fokus */
+.ticker-wrap {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+.ticker-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: fn-ticker-scroll 42s linear infinite;
+}
+.ticker-wrap:hover .ticker-track,
+.ticker-wrap:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+@keyframes fn-ticker-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
 .ticker-item {
   transition: background-color var(--dur-2) ease, color var(--dur-1) ease;
 }
 .ticker-item:hover {
   background: var(--surface-2);
+}
+
+/* Panel udela oblasti (Pokazatelji): obojeni proporcionalni barovi */
+.weights-panel {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.weights-stack {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  gap: 2px;
+  padding: 2px;
+}
+.weights-stack > span {
+  border-radius: 999px;
+  opacity: 0.78;
+  transition: opacity var(--dur-2) ease, filter var(--dur-2) ease, transform var(--dur-2) var(--ease-out);
+}
+.weights-stack > span:hover,
+.weights-stack > span.is-on {
+  opacity: 1;
+  filter: brightness(1.18);
+}
+.w-strong {
+  background: linear-gradient(90deg, #9e2249 0%, #d93b6d 100%);
+}
+.w-mid {
+  background: linear-gradient(90deg, #b85d19 0%, #e59a3a 100%);
+}
+.w-soft {
+  background: linear-gradient(90deg, #5d4b8a 0%, #8e78c9 100%);
+}
+:root[data-theme="light"] .w-strong {
+  background: linear-gradient(90deg, #87183c 0%, #c8285a 100%);
+}
+:root[data-theme="light"] .w-mid {
+  background: linear-gradient(90deg, #b45309 0%, #d97706 100%);
+}
+:root[data-theme="light"] .w-soft {
+  background: linear-gradient(90deg, #5b21b6 0%, #7c3aed 100%);
+}
+.weight-row {
+  border: 1px solid transparent;
+  transition: background-color var(--dur-2) ease, border-color var(--dur-2) ease, transform var(--dur-2) var(--ease-out);
+}
+.weight-row:hover,
+.weight-row.is-on {
+  background: var(--surface);
+  border-color: var(--accent-border);
+}
+.weight-row:hover {
+  transform: translateX(2px);
+}
+.weight-detail {
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 /* Ulazak strane: kratko podizanje, pa delovi strane jedan za drugim */
@@ -747,7 +824,9 @@ input[type="checkbox"] { accent-color: var(--accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .fn-page-enter,
-  .formula-marker .katex::before { animation: none; }
+  .formula-marker .katex::before,
+  .ticker-track { animation: none; }
+  .ticker-wrap { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
 #root table thead th {
