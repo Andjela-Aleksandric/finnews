@@ -14,6 +14,8 @@ import DatePicker from "../components/DatePicker";
 import { PortfolioNewsOverview } from "../components/Summary";
 import { NewsRow } from "../components/News";
 import WatchlistManager from "../components/WatchlistManager";
+import PortfolioXray from "../components/PortfolioXray";
+import RebalanceCalculator from "../components/RebalanceCalculator";
 
 const EXTRA_SECTORS = { "Bonds": ["Obveznice", "Bonds"], "Precious Metals": ["Plemeniti metali", "Precious metals"] };
 
@@ -712,6 +714,8 @@ export default function PortfolioPage() {
         </Card>
       </section>
 
+      <PortfolioXray valuedPositions={vals} valuedAssets={av} stockMap={smap} txns={state.txns} hist={hist} />
+      <RebalanceCalculator state={state} valuedPositions={vals} valuedAssets={av} stockMap={smap} onSave={pf.save} />
       <WatchlistManager state={state} stockMap={smap} onSave={pf.save} />
 
       <AnimatePresence>

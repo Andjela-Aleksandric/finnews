@@ -1045,6 +1045,16 @@ def export_macro(con):
     log(f"makro: {ok_cnt}/{len(doc.get('indicators', []))} indikatora ({msz // 1024} KB)")
 
 
+def export_etf_lookthrough(con):
+    import etf_lookthrough
+    yh_h = stocks.etf_holdings(con) or {}
+    yh_s = stocks.etf_sectors(con) or {}
+    doc = etf_lookthrough.collect_ucits_lookthrough(con, allow_network=True, yh_holdings_map=yh_h, yh_sectors_map=yh_s)
+    DATASET_STATUS["etf_lookthrough"] = doc["provenance"]
+    lsz = dump("etf_lookthrough.json", doc, snapshot=doc.get("count", 0) >= 30)
+    log(f"etf look-through: {doc.get('count', 0)} UCITS ETF-ova (zvanični: {doc.get('official_count', 0)}, {lsz // 1024} KB)")
+
+
 def export_research(con):
     import research
     since = (date.today() - timedelta(days=185)).isoformat()
@@ -1158,6 +1168,7 @@ def export_meta(con):
         "prices": DATASET_STATUS.get("prices") or data_quality.make_provenance("Yahoo Finance", db.get_meta(con, "prices_refreshed") or gen_iso),
         "research": DATASET_STATUS.get("research") or data_quality.make_provenance("OpenAlex", db.get_meta(con, "papers_refreshed") or gen_iso),
         "macro": DATASET_STATUS.get("macro") or data_quality.make_provenance("ECB, Fed (FRED), NBS", gen_iso),
+        "etf_lookthrough": DATASET_STATUS.get("etf_lookthrough") or data_quality.make_provenance("iShares, Vanguard (Yahoo Finance fallback)", gen_iso),
     }
     dump("meta.json", {"generated": gen_iso, "last_fetch": db.get_meta(con, "last_fetch"), "markets": strip,
                        "datasets": datasets,
@@ -1201,9 +1212,10 @@ def main():
         export_news: [("news/recent.json", "RSS & Google News", "news"), ("periods.json", "RSS & Google News", "news")],
         export_stocks: [("stocks.json", "Yahoo Finance", "stocks"), ("today.json", "Yahoo Finance", "stocks"), ("prices.json", "Yahoo Finance", "prices"), ("prices_all.json", "Yahoo Finance", "prices")],
         export_macro: [("macro.json", "ECB, Fed (FRED), NBS", "macro")],
+        export_etf_lookthrough: [("etf_lookthrough.json", "iShares, Vanguard (Yahoo Finance fallback)", "etf_lookthrough")],
         export_research: [("research.json", "OpenAlex", "research")],
     }
-    for step in (export_news, export_stocks, export_macro, export_research, export_search, export_meta):
+    for step in (export_news, export_stocks, export_macro, export_etf_lookthrough, export_research, export_search, export_meta):
         try:
             step(con)
         except Exception as ex:  # noqa: BLE001
