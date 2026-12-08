@@ -113,6 +113,11 @@ export interface ReaderConfig {
   token: string;
 }
 
+export interface ResearchNote {
+  text: string;
+  updatedAt: string;
+}
+
 export interface PortfolioState {
   version: number;
   changed: string;
@@ -123,6 +128,7 @@ export interface PortfolioState {
   cloudName?: string;
   settings?: Record<string, unknown>;
   dividends?: unknown[];
+  researchNotes?: Record<string, ResearchNote>;
 }
 
 export interface Position {

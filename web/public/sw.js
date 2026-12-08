@@ -1,6 +1,6 @@
 // FinNews: javni podaci se prvo traže sa mreže, a poslednji ispravni služe za offline čitanje.
 // Lični podaci o portfoliju, tokeni i privatni zahtevi nikad ne ulaze u ovaj keš.
-const CACHE = "finnews-public-v7";
+const CACHE = "finnews-public-v8";
 
 const PUBLIC_EXACT = new Set([
   "",
@@ -14,6 +14,7 @@ const PUBLIC_EXACT = new Set([
   "data/research.json",
   "data/macro.json",
   "data/today.json",
+  "data/etf_lookthrough.json",
   "data/search/index.json",
   "data/search/vec.bin",
 ]);
