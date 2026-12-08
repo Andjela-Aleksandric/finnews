@@ -990,7 +990,59 @@ def export_stocks(con):
         DATASET_STATUS["prices"] = data_quality.make_provenance("Yahoo Finance", latest_price_date or prices_refreshed, stale=data_quality.is_stale_date(latest_price_date))
         sz = dump("prices_all.json", prices, snapshot=True)
         dump("prices.json", core_prices, snapshot=True)
-    log(f"akcije: {len(out)}, prilika {sum(1 for x in out if x.get('qual'))}, cene {len(prices)} ({sz // 1024} KB)")
+
+    # Mali today.json (~15 KB) za brzo učitavanje strane Danas bez preuzimanja celog stocks.json
+    by_tk = {d["ticker"]: d for d in out}
+    top_opps = []
+    opp_fields = ("ticker", "name", "tier", "opp", "qual", "dd", "upside", "price", "currency", "r1d", "spark", "xetra", "brief", "industry", "industry_sr", "etf")
+    for tk in top[:5]:
+        s = by_tk.get(tk)
+        if s:
+            top_opps.append({k: s[k] for k in opp_fields if k in s})
+    today_iso = date.today().isoformat()
+    end_14_iso = (date.today() + timedelta(days=14)).isoformat()
+    top10 = set(top[:10])
+    upcoming_stocks = []
+    for s in out:
+        if s.get("earn") and today_iso <= s["earn"] <= end_14_iso:
+            upcoming_stocks.append({"ticker": s["ticker"], "name": s["name"], "d": s["earn"], "kind": "earn", "est": bool(s.get("earn_est")), "top": s["ticker"] in top10})
+        if s.get("exdiv") and today_iso <= s["exdiv"] <= end_14_iso:
+            upcoming_stocks.append({"ticker": s["ticker"], "name": s["name"], "d": s["exdiv"], "kind": "div", "est": False, "top": s["ticker"] in top10})
+    upcoming_stocks.sort(key=lambda x: (not x["top"], x["d"], x["ticker"]))
+    movers = {}
+    for s in out:
+        m = {"n": s["name"], "p": s.get("price"), "c": s.get("currency"), "r1d": s.get("r1d")}
+        if s.get("xetra") and s["xetra"].get("t"):
+            m["x"] = s["xetra"]["t"]
+        if s.get("earn"):
+            m["earn"] = s["earn"]
+        if s.get("exdiv"):
+            m["exdiv"] = s["exdiv"]
+        movers[s["ticker"]] = m
+    fx_snap = {}
+    for fx_tk in ("EURUSD=X", "EURRSD=X", "GC=F"):
+        if fx_tk in core_prices and core_prices[fx_tk].get("c"):
+            cs = core_prices[fx_tk]["c"]
+            fx_snap[fx_tk] = {"p": cs[-1], "prev": cs[-2] if len(cs) > 1 else cs[-1]}
+    today_doc = {
+        "provenance": DATASET_STATUS.get("stocks") or data_quality.make_provenance("Yahoo Finance", prices_refreshed),
+        "top_opps": top_opps,
+        "upcoming_stocks": upcoming_stocks[:40],
+        "movers": movers,
+        "fx": fx_snap,
+    }
+    tsz = dump("today.json", today_doc, snapshot=bool(out))
+    log(f"akcije: {len(out)}, prilika {sum(1 for x in out if x.get('qual'))}, cene {len(prices)} ({sz // 1024} KB), today.json ({tsz // 1024} KB)")
+
+
+def export_macro(con):
+    import macro as macro_mod
+    doc = macro_mod.collect_macro(con)
+    DATASET_STATUS["macro"] = doc["provenance"]
+    has_live = any(x.get("value") is not None and not x.get("stale") for x in doc.get("indicators", []))
+    msz = dump("macro.json", doc, snapshot=has_live)
+    ok_cnt = sum(1 for x in doc.get("indicators", []) if x.get("value") is not None)
+    log(f"makro: {ok_cnt}/{len(doc.get('indicators', []))} indikatora ({msz // 1024} KB)")
 
 
 def export_research(con):
@@ -1105,6 +1157,7 @@ def export_meta(con):
         "stocks": DATASET_STATUS.get("stocks") or data_quality.make_provenance("Yahoo Finance", db.get_meta(con, "prices_refreshed") or gen_iso),
         "prices": DATASET_STATUS.get("prices") or data_quality.make_provenance("Yahoo Finance", db.get_meta(con, "prices_refreshed") or gen_iso),
         "research": DATASET_STATUS.get("research") or data_quality.make_provenance("OpenAlex", db.get_meta(con, "papers_refreshed") or gen_iso),
+        "macro": DATASET_STATUS.get("macro") or data_quality.make_provenance("ECB, Fed (FRED), NBS", gen_iso),
     }
     dump("meta.json", {"generated": gen_iso, "last_fetch": db.get_meta(con, "last_fetch"), "markets": strip,
                        "datasets": datasets,
@@ -1146,10 +1199,11 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     fallbacks = {
         export_news: [("news/recent.json", "RSS & Google News", "news"), ("periods.json", "RSS & Google News", "news")],
-        export_stocks: [("stocks.json", "Yahoo Finance", "stocks"), ("prices.json", "Yahoo Finance", "prices"), ("prices_all.json", "Yahoo Finance", "prices")],
+        export_stocks: [("stocks.json", "Yahoo Finance", "stocks"), ("today.json", "Yahoo Finance", "stocks"), ("prices.json", "Yahoo Finance", "prices"), ("prices_all.json", "Yahoo Finance", "prices")],
+        export_macro: [("macro.json", "ECB, Fed (FRED), NBS", "macro")],
         export_research: [("research.json", "OpenAlex", "research")],
     }
-    for step in (export_news, export_stocks, export_research, export_search, export_meta):
+    for step in (export_news, export_stocks, export_macro, export_research, export_search, export_meta):
         try:
             step(con)
         except Exception as ex:  # noqa: BLE001

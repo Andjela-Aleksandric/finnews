@@ -268,6 +268,36 @@ def validate_export_dir(
             errors.append("research.json: nedostaje provenance")
         summary["papers"] = len(res_doc["papers"])
 
+    # 6) today.json (ako postoji)
+    today_path = data_dir / "today.json"
+    if today_path.exists():
+        try:
+            today_doc = _load_strict_json(today_path)
+            if not isinstance(today_doc, dict) or not isinstance(today_doc.get("movers"), dict):
+                errors.append("today.json: neispravan format")
+            else:
+                extra_today = sorted(set(today_doc["movers"].keys()) - pub_instruments)
+                if extra_today:
+                    errors.append(f"today.json: tikeri van javne liste: {extra_today[:10]}")
+                summary["today_kb"] = round(today_path.stat().st_size / 1024, 1)
+        except Exception as ex:  # noqa: BLE001
+            errors.append(f"today.json: {ex}")
+
+    # 7) macro.json (ako postoji)
+    macro_path = data_dir / "macro.json"
+    if macro_path.exists():
+        try:
+            macro_doc = _load_strict_json(macro_path)
+            if not isinstance(macro_doc, dict) or not isinstance(macro_doc.get("indicators"), list):
+                errors.append("macro.json: nedostaje indicators lista")
+            else:
+                mprov = macro_doc.get("provenance")
+                if not isinstance(mprov, dict) or not mprov.get("source") or not mprov.get("updated_at"):
+                    errors.append("macro.json: nedostaje provenance")
+                summary["macro_indicators"] = len(macro_doc["indicators"])
+        except Exception as ex:  # noqa: BLE001
+            errors.append(f"macro.json: {ex}")
+
     return len(errors) == 0, errors, summary
 
 

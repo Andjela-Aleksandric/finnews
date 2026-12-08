@@ -13,6 +13,7 @@ import PriceChart from "../components/PriceChart";
 import DatePicker from "../components/DatePicker";
 import { PortfolioNewsOverview } from "../components/Summary";
 import { NewsRow } from "../components/News";
+import WatchlistManager from "../components/WatchlistManager";
 
 const EXTRA_SECTORS = { "Bonds": ["Obveznice", "Bonds"], "Precious Metals": ["Plemeniti metali", "Precious metals"] };
 
@@ -710,6 +711,8 @@ export default function PortfolioPage() {
           ))}
         </Card>
       </section>
+
+      <WatchlistManager state={state} stockMap={smap} onSave={pf.save} />
 
       <AnimatePresence>
         {edit && (

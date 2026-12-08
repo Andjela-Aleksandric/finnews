@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { BookOpen, Bookmark, BookmarkCheck, ExternalLink, FileText, Layers, Lock, Sparkles } from "lucide-react";
 import { countOf, plural, useLang, useT } from "../lib/i18n";
 import { cls, itAi, itDesc, itSum, itTitle, srcColor, timeAgo } from "../lib/fmt";
@@ -32,9 +31,7 @@ export function NewsCard({ it, extra = 0, hero = false, i = 0, translateAlways =
   const starred = app.starred.includes(it.id);
   const col = srcColor(it.s);
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-30px" }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: Math.min(i, 6) * 0.06 }} whileTap={{ scale: 0.99 }}
+    <article
       onClick={() => app.open(it)}
       className={cls("pop group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border p-5 transition-[border-color,box-shadow] duration-300",
         hero ? "border-white/15 bg-ink-850 md:p-8"
@@ -53,7 +50,7 @@ export function NewsCard({ it, extra = 0, hero = false, i = 0, translateAlways =
         <span className="link-u">{title}</span>
       </h3>
       {sum && !showAi && <p className={cls("relative mt-2 leading-relaxed text-cream-300", hero ? "line-clamp-5 text-[15px]" : "line-clamp-3 text-sm")}>{sum}</p>}
-      {showAi && aiSum && <motion.p initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className={cls("ai-inline relative mt-2 leading-relaxed text-cream-100", hero ? "text-[15px]" : "text-sm")}>{aiSum}</motion.p>}
+      {showAi && aiSum && <p className={cls("ai-inline relative mt-2 leading-relaxed text-cream-100", hero ? "text-[15px]" : "text-sm")}>{aiSum}</p>}
       <div className="relative mt-auto flex items-center gap-2 pt-4">
         <span className="btn-ghost -ml-3 text-cream-200 group-hover:text-cream-50"><BookOpen size={15} />{t("read")}</span>
         {extra > 0 && <span className="inline-flex items-center gap-1 text-xs text-gold-500"><Layers size={13} />+{extra} {t("moreSources")}</span>}
@@ -63,7 +60,7 @@ export function NewsCard({ it, extra = 0, hero = false, i = 0, translateAlways =
           {starred ? <BookmarkCheck size={17} /> : <Bookmark size={17} />}
         </button>
       </div>
-    </motion.article>
+    </article>
   );
 }
 
@@ -84,9 +81,8 @@ export function NewsRow({ it, extra, n }) {
   const { lang } = useLang();
   const app = useApp();
   return (
-    <motion.li initial={{ opacity: 0, x: -8 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: Math.min(n || 0, 8) * 0.04 }}
+    <li
       onClick={() => app.open(it)}
-     
       className="row-accent group flex min-w-0 cursor-pointer gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-white/[0.03] sm:gap-4">
       {n !== undefined && <span className="w-6 shrink-0 pt-0.5 font-display text-xl font-bold italic text-gold-500/80 transition group-hover:text-cream-50">{n + 1}</span>}
       <div className="min-w-0">
@@ -96,7 +92,7 @@ export function NewsRow({ it, extra, n }) {
           {extra > 0 && <span className="text-gold-500">· +{extra} {plural(extra, "outlets", lang)}</span>}
         </div>
       </div>
-    </motion.li>
+    </li>
   );
 }
 
@@ -140,19 +136,18 @@ export function Reader({ it, onClose }) {
       ) : (
         <>
           {(quick || itAi(it, lang, app.orig)) ? (!showAi ? <div className="mt-6"><AiToggle open={false} onClick={() => setShowAi(true)} label={t("keyPoints")} sub={lang === "en" ? "AI, from the full text" : "AI, iz celog teksta"} /></div> :
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-            className="ai-digest mt-6 p-5">
+          <div className="ai-digest mt-6 p-5">
             <button type="button" onClick={() => setShowAi(false)} className="ai-badge mb-3"><Sparkles size={12} />{t("keyPoints")} ×</button>
             {quick ? (
               <ul className="space-y-2">
                 {quick.split("\n").map((l) => l.replace(/^-\s*/, "")).filter(Boolean).map((l, i) => (
-                  <motion.li key={i} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i }} className="flex gap-2.5 text-[15px] leading-relaxed text-cream-100">
+                  <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed text-cream-100">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rotate-45 bg-gold-500" />{l}
-                  </motion.li>
+                  </li>
                 ))}
               </ul>
             ) : <p className="text-[15px] leading-relaxed text-cream-100">{itAi(it, lang, app.orig)}</p>}
-          </motion.div>) : null}
+          </div>) : null}
           {!body && itDesc(it, lang, app.orig) && <p className="mt-5 text-[15px] leading-relaxed text-cream-200">{itDesc(it, lang, app.orig)}</p>}
           {body ? (
             <div className="mt-7">

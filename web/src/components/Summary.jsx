@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { ExternalLink, FlaskConical, Quote, Sparkles } from "lucide-react";
 import { countOf, plural, useLang, useT } from "../lib/i18n";
 import { cls, itTitle, num } from "../lib/fmt";
@@ -40,7 +39,7 @@ export function AiDigest({ digest, items, onRef, titleOf, note, defaultOpen = fa
           const linked = refs.map((r) => { const id = digest.ids && digest.ids[r - 1]; return [r, id && items && items[id]]; }).filter(([, it]) => it);
           const open = (it) => (onRef ? onRef(it) : app.open(it));
           const first = linked.length ? linked[0][1] : null;
-          return <motion.li key={i} initial={{ opacity: 0, x: -8 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: Math.min(i, 8) * 0.04 }}
+          return <li key={i}
             onClick={first ? () => open(first) : undefined} role={first ? "button" : undefined} tabIndex={first ? 0 : undefined}
             onKeyDown={first ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(first); } } : undefined}
             className={cls("ai-point row-accent group flex min-w-0 gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-white/[0.03] sm:gap-4", first && "cursor-pointer")}>
@@ -50,7 +49,7 @@ export function AiDigest({ digest, items, onRef, titleOf, note, defaultOpen = fa
               {linked.map(([r, it]) => <button type="button" key={r} onClick={(e) => { e.stopPropagation(); open(it); }} className={refCls(digest, r)}
                 data-tip={refTip(digest, r, titleOf ? titleOf(it) : itTitle(it, lang), lang)} aria-label={refTip(digest, r, titleOf ? titleOf(it) : itTitle(it, lang), lang)}>{r}</button>)}
             </div>
-          </motion.li>;
+          </li>;
         })}
       </ol>
       <OlderNote digest={digest} pts={pts} lang={lang} />
@@ -70,7 +69,7 @@ export function NewsBrief({ digest, items = [], label, sub }) {
   if (!open) return <AiToggle open={false} onClick={() => setOpen(true)} label={label || (lang === "en" ? "AI news overview" : "AI pregled vesti")}
     sub={sub || (lang === "en" ? "Last 7 days" : "Poslednjih 7 dana")} />;
   return (
-    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="ai-digest mt-3 p-4">
+    <div className="ai-digest mt-3 p-4">
       <button type="button" onClick={() => setOpen(false)} className="ai-badge mb-3" aria-expanded="true">
         <Sparkles size={12} />{label || (lang === "en" ? "AI news overview" : "AI pregled vesti")} ×
       </button>
@@ -92,7 +91,7 @@ export function NewsBrief({ digest, items = [], label, sub }) {
       </p>}
       <OlderNote digest={digest} pts={points} lang={lang} />
       <p className="mt-3 text-xs text-cream-500">{lang === "en" ? "Based on available news. Check the linked articles for context." : "Pregled je zasnovan na dostupnim vestima. Otvori povezane članke za širi kontekst."}</p>
-    </motion.div>
+    </div>
   );
 }
 
@@ -107,7 +106,7 @@ export function PortfolioNewsOverview({ companies = [] }) {
   if (!withNews.length) return null;
   if (!open) return <AiToggle open={false} onClick={() => setOpen(true)} label={label}
     sub={`${countOf(withNews.length, "positions", lang)} · ${lang === "en" ? "last 7 days" : "poslednjih 7 dana"}`} />;
-  return <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="ai-digest mb-4 p-4 md:p-5">
+  return <div className="ai-digest mb-4 p-4 md:p-5">
     <button type="button" onClick={() => setOpen(false)} className="ai-badge mb-3" aria-expanded="true"><Sparkles size={12} />{label} ×</button>
     <div className="space-y-4">
       {withNews.map((company) => {
@@ -133,7 +132,7 @@ export function PortfolioNewsOverview({ companies = [] }) {
       })}
     </div>
     <p className="mt-4 text-xs text-cream-500">{lang === "en" ? "Prepared from available company news. Each point links to its source when available." : "Pregled koristi dostupne vesti o kompanijama. Tačke vode do izvora kada je veza dostupna."}</p>
-  </motion.div>;
+  </div>;
 }
 
 export function PeriodSummary({ block, items, n = 7, title, digest, compact = false }) {
@@ -155,11 +154,11 @@ export function PeriodSummary({ block, items, n = 7, title, digest, compact = fa
             {block.themes.map(([sr, en, c, p], i) => {
               const tr = themeTrend(c, p, lang);
               return (
-                <motion.span key={sr} initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.04 }}
+                <span key={sr}
                   className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-850 px-3 py-1 text-xs text-cream-200 transition hover:-translate-y-px hover:border-white/25">
                   {lang === "en" ? en : sr} <span className="text-cream-500">{c}</span>
                   <b className={cls("font-mono text-[10px]", tr.up ? "text-up" : "text-down")}>{tr.txt}</b>
-                </motion.span>
+                </span>
               );
             })}
           </div>
@@ -204,8 +203,7 @@ export function FindingCard({ p, i = 0, big = false }) {
   const title = (lang === "sr" && p.ts) || p.t;
   const originalTitle = p.ts && p.t && p.ts !== p.t ? p.t : "";
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-      transition={{ delay: Math.min(i, 6) * 0.05 }}
+    <div
       className="research-entry group flex h-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-ink-600/80 bg-ink-850 p-4 transition-[border-color,box-shadow] hover:border-white/25">
       <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open}
         className="flex w-full flex-1 flex-col rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold-500">
@@ -241,7 +239,7 @@ export function FindingCard({ p, i = 0, big = false }) {
           <ExternalLink size={15} />{lang === "en" ? "Open paper" : "Otvori rad"}
         </a>
       </div>
-    </motion.div>
+    </div>
   );
 }
 const STRAT = [["regime", "Stanje tržišta", "Market environment"], ["risks", "Rizici", "Risks"], ["opportunities", "Prilike", "Opportunities"], ["watch", "Šta pratiti", "What to watch"]];
