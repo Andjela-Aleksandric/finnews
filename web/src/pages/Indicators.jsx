@@ -479,7 +479,7 @@ export default function IndicatorsPage() {
             <Info size={20} className="mt-0.5 hidden shrink-0 text-gold-400 sm:block" />
             <div className="min-w-0">
               <div className="kicker text-gold-300">{L("Kako računamo ocenu prilike (0-100)", "How we calculate the opportunity score (0-100)")}</div>
-              <p className="score-copy mt-3 text-base leading-relaxed text-cream-50">{L("Ocena objedinjuje osam oblasti. Svakoj dodeljujemo ocenu od 0 do 1, množimo je njenim udelom i saberemo rezultate:", "The score brings together eight areas. Each gets a value from 0 to 1. We multiply it by its share and add the results:")}</p>
+              <p className="score-copy mt-3 text-base leading-relaxed text-cream-50">{L("Ocena spaja osam oblasti. Svaka dobija vrednost od 0 do 1, množi se svojim udelom i sabira u ukupan zbir.", "The score brings together eight areas. Each gets a value from 0 to 1, is multiplied by its share, and summed into a total.")}</p>
               <div className="paper paper-hero mt-4 rounded-2xl p-5 md:p-7">
                 <div className="paper-label">{L("Formula ocene prilike", "Opportunity score formula")}</div>
                 <div className="mt-2 overflow-x-auto text-[1.25rem] md:text-[1.6rem]">
@@ -522,7 +522,7 @@ export default function IndicatorsPage() {
         {GROUPS.map((group) => (
           <div key={group.sr}>
             <SectionTitle>{L(group.sr, group.en)}</SectionTitle>
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid auto-rows-fr gap-3 md:grid-cols-2">
               {group.items.map((item) => <IndicatorCard key={item.name} item={item} en={en} L={L} />)}
             </div>
           </div>
@@ -535,7 +535,7 @@ export default function IndicatorsPage() {
         <div className="grid auto-rows-fr gap-3 md:grid-cols-2">
           {EXCLUDED_INDICATORS.map((item) => <IndicatorCard key={item.name} item={item} en={en} L={L} />)}
         </div>
-        <p className="mt-4 rounded-xl border border-white/15 bg-[#0a0809] p-4 text-sm leading-relaxed text-cream-200">{L("MACD, Bollingerovi opsezi i podaci o transakcijama insajdera i fondova nisu dostupni u izvoru podataka ove aplikacije. Formule su prikazane radi objašnjenja. Prijave 13F kasne i ne pokazuju kompletnu sliku ulaganja.", "MACD, Bollinger Bands, and insider or fund transaction data are not available in this app's data source. Their formulas are shown for context. 13F filings are delayed and do not show a complete picture of an investor's positions.")}</p>
+        <p className="mt-4 rounded-xl border border-ink-600 bg-ink-850 p-4 text-sm leading-relaxed text-cream-200">{L("MACD, Bollingerovi opsezi i podaci o transakcijama insajdera i fondova nisu dostupni u izvoru podataka ove aplikacije. Formule su prikazane radi objašnjenja. Prijave 13F kasne i ne pokazuju kompletnu sliku ulaganja.", "MACD, Bollinger Bands, and insider or fund transaction data are not available in this app's data source. Their formulas are shown for context. 13F filings are delayed and do not show a complete picture of an investor's positions.")}</p>
       </section>
 
       <section className="mt-10">

@@ -10,10 +10,10 @@ export const LangCtx = createContext<LangContextValue>({ lang: "sr", setLang: ()
 export const useLang = (): LangContextValue => useContext(LangCtx);
 
 const D: Record<string, [string, string]> = {
-  home: ["Početna", "Home"],
+  home: ["Danas", "Today"],
   news: ["Vesti", "News"],
-  stocks: ["Akcije", "Stocks"],
-  indicators: ["Indikatori", "Indicators"],
+  stocks: ["Akcije i ETF", "Stocks & ETFs"],
+  indicators: ["Pokazatelji", "Metrics"],
   portfolio: ["Portfolio", "Portfolio"],
   review: ["Pregled", "Review"],
   research: ["Istraživanja", "Research"],

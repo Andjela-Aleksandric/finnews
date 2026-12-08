@@ -88,9 +88,34 @@
   --down: #c4233b;
 }
 
+/* Pokret: jedna kriva i tri trajanja za ceo sajt */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 140ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+  --shadow-lift: 0 10px 28px -12px rgba(0, 0, 0, 0.55), 0 2px 6px -2px rgba(0, 0, 0, 0.3);
+  --marker: 255 214 10;
+}
+:root[data-theme="light"] {
+  --shadow-lift: 0 12px 28px -14px rgba(18, 15, 16, 0.28), 0 2px 6px -2px rgba(18, 15, 16, 0.08);
+  --marker: 255 221 51;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
+  scroll-behavior: smooth;
+}
+html, body {
+  overflow-x: clip;
+}
+button, [role="button"], a, summary, label[for] {
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled), [role="button"], summary {
+  cursor: pointer;
 }
 
 body {
@@ -141,11 +166,70 @@ a:not(.btn) {
   text-decoration-color: transparent;
   text-underline-offset: 0.22em;
   text-decoration-thickness: 1px;
-  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+  transition: color var(--dur-1) ease, text-decoration-color var(--dur-2) ease;
 }
 a:not(.btn):hover {
   color: var(--accent-text);
   text-decoration-color: var(--accent-border);
+}
+
+/* Podvlačenje koje se iscrtava sleva nadesno, za naslove vesti i nazive */
+.link-u {
+  background-image: linear-gradient(var(--accent-text), var(--accent-text));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 1px;
+  transition: background-size var(--dur-3) var(--ease-out), color var(--dur-1) ease;
+}
+.link-u:hover,
+.group:hover .link-u,
+.group:focus-visible .link-u {
+  background-size: 100% 1px;
+}
+
+/* Stavke liste u karticama: blago podizanje i jači tekst */
+.lift-item {
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  transition: background-color var(--dur-2) ease, color var(--dur-1) ease, transform var(--dur-2) var(--ease-out);
+}
+.lift-item:hover {
+  background: var(--surface-2);
+  color: var(--text-strong);
+  transform: translateX(2px);
+}
+
+/* Tekst u karticama: sekundarni tekst dobija pun kontrast pod kursorom */
+@media (hover: hover) {
+  .spot p,
+  .spot li,
+  .info-tile p,
+  .info-tile li,
+  .article p {
+    transition: color var(--dur-2) ease;
+  }
+  .spot p:hover,
+  .spot li:hover,
+  .info-tile p:hover,
+  .info-tile li:hover,
+  .article p:hover {
+    color: var(--text-strong);
+  }
+  .stat-label,
+  .kicker {
+    transition: color var(--dur-2) ease, letter-spacing var(--dur-3) var(--ease-out);
+  }
+  .spot:hover .stat-label {
+    color: var(--text);
+  }
+  h1, h2, h3 {
+    transition: color var(--dur-2) ease;
+  }
+  .spot:hover h2,
+  .spot:hover h3 {
+    color: var(--text-strong);
+  }
 }
 
 /* ---------- Komponente ---------- */
@@ -193,21 +277,41 @@ select option, select optgroup { color: var(--text); background: var(--surface);
 select option:checked { color: #ffffff; background: var(--accent); }
 input[type="checkbox"] { accent-color: var(--accent); }
 
-/* Dugmad */
+/* Dugmad. Svako dugme ima vidljivu ivicu i isti odziv na hover, fokus i pritisak. */
+.btn,
+.btn-ghost {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    transform var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) ease,
+    background-color var(--dur-2) ease,
+    color var(--dur-1) ease,
+    box-shadow var(--dur-2) ease;
+}
 .btn {
   background: var(--surface);
-  border-color: var(--line);
+  border-color: rgb(var(--c-border-strong) / 0.7);
   color: var(--text);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 .btn:hover:not(:disabled) {
   border-color: var(--accent-border);
   background: var(--surface-2);
+  color: var(--text-strong);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-lift);
 }
-.btn:active:not(:disabled) {
-  transform: translateY(0);
+.btn:active:not(:disabled),
+.btn-ghost:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 80ms;
+}
+.btn:disabled,
+.btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .btn-primary {
   background: var(--accent);
@@ -218,49 +322,131 @@ input[type="checkbox"] { accent-color: var(--accent); }
   background: var(--accent-hover);
   border-color: var(--accent-hover);
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(135, 24, 60, 0.28);
+  box-shadow: 0 10px 24px -10px rgba(158, 34, 73, 0.65);
+}
+/* Odsjaj koji jednom pređe preko glavnog dugmeta */
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.18) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s var(--ease-out);
+}
+.btn-primary:hover:not(:disabled)::after {
+  transform: translateX(120%);
 }
 .btn-ghost {
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, background-color 0.18s ease;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: rgb(var(--c-text-2));
 }
 .btn-ghost:hover:not(:disabled) {
   color: var(--text-strong);
   background: var(--surface-2);
+  border-color: var(--accent-border);
+}
+.btn svg,
+.btn-ghost svg {
+  flex-shrink: 0;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.btn:hover:not(:disabled) svg.lucide-arrow-right,
+.btn-ghost:hover:not(:disabled) svg.lucide-arrow-right,
+.btn:hover:not(:disabled) svg.lucide-chevron-right,
+.btn-ghost:hover:not(:disabled) svg.lucide-chevron-right {
+  transform: translateX(3px);
+}
+.btn:hover:not(:disabled) svg.lucide-arrow-left,
+.btn-ghost:hover:not(:disabled) svg.lucide-arrow-left {
+  transform: translateX(-3px);
+}
+.btn:hover:not(:disabled) svg.lucide-plus,
+.btn-ghost:hover:not(:disabled) svg.lucide-plus {
+  transform: rotate(90deg);
+}
+
+/* Ikonice i ostala dugmad bez klase dobijaju isti odziv */
+#root button:not(.btn):not(.btn-ghost):not(.seg-item):not(.chip):not(.nav-item):not(.ticker-item):not(:disabled) {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: var(--dur-2);
+  transition-timing-function: var(--ease-out);
+}
+#root button:not(.btn):not(.btn-ghost):not(:disabled):active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
 }
 
 /* Navigacija i traka tržišta */
 .nav-item {
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, color 0.18s ease;
+  transition: transform var(--dur-2) var(--ease-out), background-color var(--dur-2) ease, color var(--dur-1) ease;
 }
 .nav-item:hover {
   transform: translateX(3px);
 }
 .nav-item svg {
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--dur-2) var(--ease-out);
 }
 .nav-item:hover svg {
   transform: scale(1.08);
 }
 .ticker-item {
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: background-color var(--dur-2) ease, color var(--dur-1) ease;
 }
 .ticker-item:hover {
   background: var(--surface-2);
 }
 
-/* Glatki prelazi stranica i kartica */
+/* Ulazak strane: kratko podizanje, pa delovi strane jedan za drugim */
+/* translate i scale umesto transform, da animacija ne gazi hover efekte kartica */
 @keyframes fn-fade-up {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    translate: 0 8px;
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    translate: 0 0;
   }
 }
+@keyframes fn-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .fn-page-enter {
-  animation: fn-fade-up 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fn-fade var(--dur-2) ease both;
+}
+.fn-page-enter > * > * {
+  animation: fn-fade-up var(--dur-3) var(--ease-out) both;
+}
+.fn-page-enter > * > *:nth-child(2) { animation-delay: 40ms; }
+.fn-page-enter > * > *:nth-child(3) { animation-delay: 80ms; }
+.fn-page-enter > * > *:nth-child(4) { animation-delay: 120ms; }
+.fn-page-enter > * > *:nth-child(5) { animation-delay: 160ms; }
+.fn-page-enter > * > *:nth-child(n + 6) { animation-delay: 200ms; }
+
+/* Kartice ispod prvog ekrana se pojavljuju dok se skroluje (samo gde pregledač to podržava) */
+@supports (animation-timeline: view()) {
+  @keyframes fn-reveal {
+    from {
+      opacity: 0.001;
+      translate: 0 14px;
+      scale: 0.99;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+  main .spot,
+  main .research-entry,
+  main .info-tile {
+    animation: fn-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 32%;
+  }
 }
 
 /* Kartice */
@@ -275,23 +461,32 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .info-tile {
   background: var(--surface);
   border: 1px solid var(--line);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease, background-color 0.2s ease;
+  transition:
+    transform var(--dur-3) var(--ease-out),
+    border-color var(--dur-2) ease,
+    box-shadow var(--dur-3) var(--ease-out),
+    background-color var(--dur-2) ease;
 }
 .spot-hover:hover,
 .spot-clickable:hover,
 .research-entry:hover,
 .indicator-face:hover,
-.metric-front:hover {
+.metric-front:hover,
+.info-tile:hover {
   border-color: var(--line-hover);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-lift);
 }
 .spot-clickable:hover,
 .indicator-face:hover,
 .metric-front:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
 }
 .spot-clickable:active {
-  transform: translateY(0) scale(0.996);
+  transform: translateY(-1px) scale(0.995);
+  transition-duration: 80ms;
+}
+.spot-clickable:focus-visible {
+  border-color: var(--accent);
 }
 .indicator-face.indicator-back,
 .metric-back {
@@ -308,47 +503,79 @@ input[type="checkbox"] { accent-color: var(--accent); }
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
 }
-.indicator-face { position: relative; min-height: 360px; }
+.indicator-face { position: relative; min-height: 0; }
+@media (min-width: 768px) {
+  .indicator-face { min-height: 340px; }
+}
 .score-formula { margin-top: 1rem; white-space: normal; overflow-wrap: anywhere; }
 
-/* Realističan žuti marker za sve matematičke formule (KaTeX) */
+/* Žuti marker preko formula (KaTeX), kao potez flomasterom po papiru.
+   Oblik poteza je SVG maska sa neravnim ivicama i krajevima, a boja i tekstura idu kroz background.
+   U svetloj temi marker se meša sa papirom (multiply), pa tekst ostaje crn i oštar.
+   U tamnoj temi multiply ne radi, zato marker pokriva donji deo formule kao podvlačenje. */
+.formula-marker {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.2em 0.35em;
+  scrollbar-width: thin;
+}
+.formula-marker-inline {
+  display: inline;
+  padding: 0;
+  overflow: visible;
+}
 .formula-marker .katex-display {
-  margin: 0.35em 0;
+  margin: 0.25em 0;
   text-align: left;
 }
 .formula-marker .katex {
   position: relative;
+  isolation: isolate;
   display: inline-block;
-  padding: 0.14em 0.42em 0.18em;
-  border-radius: 0.38em 0.18em 0.42em 0.2em;
-  background-image: linear-gradient(
-    104deg,
-    rgba(250, 204, 21, 0) 0.8%,
-    rgba(250, 204, 21, 0.28) 2.8%,
-    rgba(253, 224, 71, 0.22) 93.5%,
-    rgba(250, 204, 21, 0.06) 98.5%
-  );
-  box-shadow: inset 0 -0.24em 0 rgba(250, 204, 21, 0.22);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  transition: background-image 0.2s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  padding: 0.12em 0.3em 0.16em;
 }
-.formula-marker:hover .katex {
-  box-shadow: inset 0 -0.32em 0 rgba(250, 204, 21, 0.32);
+.formula-marker .katex::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.02em -0.28em 0.04em -0.22em;
+  rotate: -0.7deg;
+  background-color: rgb(var(--marker) / 0.62);
+  background-image:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, rgb(var(--marker) / 0.25), transparent 18%, transparent 82%, rgb(var(--marker) / 0.35));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M4 7C38 3 79 6 121 4S183 3 196 6L199 13L195 20L199 28L196 34C160 37 118 34 78 37S22 36 5 34L1 27L5 20L2 13Z'/%3E%3Cpath fill-opacity='.35' d='M10 3C60 1 120 2 190 3L192 9C140 8 70 9 12 10Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M4 7C38 3 79 6 121 4S183 3 196 6L199 13L195 20L199 28L196 34C160 37 118 34 78 37S22 36 5 34L1 27L5 20L2 13Z'/%3E%3Cpath fill-opacity='.35' d='M10 3C60 1 120 2 190 3L192 9C140 8 70 9 12 10Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mix-blend-mode: multiply;
+  transform-origin: left center;
+  transition: background-color var(--dur-2) ease, rotate var(--dur-3) var(--ease-out);
+}
+.formula-marker:hover .katex::before {
+  background-color: rgb(var(--marker) / 0.78);
+  rotate: -0.3deg;
+}
+:root:not([data-theme="light"]) .formula-marker .katex::before {
+  top: 52%;
+  bottom: -0.06em;
+  mix-blend-mode: normal;
+  background-color: rgb(var(--marker) / 0.34);
+}
+:root:not([data-theme="light"]) .formula-marker:hover .katex::before {
+  background-color: rgb(var(--marker) / 0.46);
 }
 :root[data-theme="light"] .formula-marker .katex {
-  color: #181516;
-  background-image: linear-gradient(
-    104deg,
-    rgba(254, 240, 138, 0) 0.8%,
-    rgba(253, 224, 71, 0.72) 2.6%,
-    rgba(250, 204, 21, 0.56) 93.5%,
-    rgba(254, 240, 138, 0.14) 98.5%
-  );
-  box-shadow: inset 0 -0.22em 0 rgba(250, 204, 21, 0.42);
+  color: #120f10;
 }
-:root[data-theme="light"] .formula-marker:hover .katex {
-  box-shadow: inset 0 -0.32em 0 rgba(250, 204, 21, 0.58);
+
+/* Potez se iscrta sleva nadesno kad se formula pojavi (i posle okretanja kartice) */
+@keyframes fn-marker-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 -1em 0 0); }
+}
+.formula-marker .katex::before {
+  animation: fn-marker-draw 0.75s var(--ease-in-out) 0.12s both;
 }
 
 /* Segmented kontrole i čipovi */
@@ -441,7 +668,8 @@ input[type="checkbox"] { accent-color: var(--accent); }
   background: var(--surface-2);
 }
 @media (prefers-reduced-motion: reduce) {
-  .fn-page-enter { animation: none; }
+  .fn-page-enter,
+  .formula-marker .katex::before { animation: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
 #root table thead th {
@@ -451,8 +679,6 @@ input[type="checkbox"] { accent-color: var(--accent); }
   letter-spacing: 0.08em;
   font-size: 11px;
 }
-#root table tbody tr { transition: background-color 0.15s ease; }
-#root table tbody tr:hover { background: var(--surface-2); }
 
 /* Portfolio & istraživanja pomoćne klase */
 .sector-row, .pos-row, .etf-row, .idea-card, .topic-row, .sector-detail {
@@ -460,7 +686,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
   border: 1px solid var(--line);
   padding: 0.65rem 0.8rem;
   background: var(--surface);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) ease, background-color var(--dur-2) ease, box-shadow var(--dur-2) ease;
 }
 .sector-row.is-on, .sector-row.is-sel, .etf-row.is-open, .topic-row.is-sel {
   border-color: var(--accent-border);
@@ -469,14 +695,16 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .pos-row:hover, .etf-row:hover, .idea-card:hover, .topic-row.is-hov, .pick-row:hover {
   border-color: var(--line-hover);
   background: var(--surface-2);
+  transform: translateY(-1px);
 }
 .pos-go { display: none; }
-.pick-row { display: flex; align-items: center; gap: 0.35rem; border-radius: 0.5rem; padding: 0.3rem 0.4rem; }
+.pick-row { display: flex; align-items: center; gap: 0.35rem; border-radius: 0.5rem; padding: 0.3rem 0.4rem; transition: background-color var(--dur-2) ease, transform var(--dur-2) var(--ease-out); }
 .pick-add {
   display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0;
   border-radius: 999px; border: 1px solid var(--line); color: var(--text);
+  transition: background-color var(--dur-2) ease, border-color var(--dur-2) ease, color var(--dur-1) ease, transform var(--dur-2) var(--ease-out);
 }
-.pick-add:hover { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.pick-add:hover { background: var(--accent); border-color: var(--accent); color: #ffffff; transform: scale(1.08); }
 
 .topic-bar { display: block; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .topic-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
@@ -493,6 +721,14 @@ input[type="checkbox"] { accent-color: var(--accent); }
   display: inline-flex; width: fit-content; align-items: center; gap: 0.4rem;
   border-radius: 9999px; border: 1px solid var(--accent-border); background: var(--accent-soft);
   padding: 0.3rem 0.8rem; font-size: 0.78rem; font-weight: 600; color: var(--accent-text);
+  transition: background-color var(--dur-2) ease, color var(--dur-1) ease, transform var(--dur-2) var(--ease-out);
+}
+.spot:hover .flip-hint,
+.indicator-face:hover .flip-hint,
+.research-entry:hover .flip-hint {
+  background: var(--accent);
+  color: #ffffff;
+  transform: translateX(2px);
 }
 
 /* AI sažeci i izvori */
@@ -502,21 +738,25 @@ input[type="checkbox"] { accent-color: var(--accent); }
   padding: 0.15rem 0.55rem; font-size: 11px; font-weight: 600; letter-spacing: 0.05em;
   text-transform: uppercase; color: var(--accent-text); background: var(--accent-soft);
   border: 1px solid var(--accent-border);
+  transition: background-color var(--dur-2) ease, color var(--dur-1) ease;
 }
+.ai-badge:hover { background: var(--accent); color: #ffffff; }
 .ai-ref {
   display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.25rem;
   margin-left: 0.3rem; padding: 0 0.3rem; border-radius: 6px; font-size: 11px; font-weight: 600;
   color: var(--accent-text); background: var(--accent-soft); border: 1px solid var(--accent-border);
   vertical-align: 1px;
+  transition: background-color var(--dur-2) ease, color var(--dur-1) ease, transform var(--dur-1) var(--ease-out);
 }
-.ai-ref:hover { background: var(--accent); color: #ffffff; }
+.ai-ref:hover { background: var(--accent); color: #ffffff; transform: translateY(-1px); }
 .ai-ref.ai-ref-old { background: transparent; border-style: dashed; }
 .ai-toggle {
   display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 0.7rem;
   padding: 0.4rem 0.85rem; font-size: 13px; font-weight: 600; color: var(--accent-text);
   background: var(--accent-soft); border: 1px solid var(--accent-border);
+  transition: background-color var(--dur-2) ease, color var(--dur-1) ease, transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) ease;
 }
-.ai-toggle:hover { background: var(--accent); color: #ffffff; }
+.ai-toggle:hover { background: var(--accent); color: #ffffff; transform: translateY(-1px); box-shadow: var(--shadow-lift); }
 .ai-toggle-sub { font-weight: 500; opacity: 0.75; }
 .ai-toggle-chev { transition: transform 0.15s ease; }
 .ai-toggle.is-open .ai-toggle-chev { transform: rotate(180deg); }

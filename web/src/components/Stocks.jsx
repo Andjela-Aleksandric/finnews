@@ -34,13 +34,13 @@ export function Listings({ s, compact = false }) {
   return (
     <div className={cls("grid gap-1.5", compact ? "" : "sm:grid-cols-2")}>
       {rows.map(([ex, tk, px, cur, ch]) => (
-        <button key={tk} onClick={(e) => { e.stopPropagation(); copy(tk, lang); }} title={lang === "en" ? "Copy symbol" : "Kopiraj oznaku"}
-          className="group/l flex items-center gap-2 rounded-lg border border-ink-600 bg-ink-850/70 px-2.5 py-1.5 text-left transition hover:border-white/25 hover:bg-white/[0.03]">
-          <span className={cls("rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider", ex === "XETRA" ? "bg-gold-500/15 text-gold-400" : "bg-white/[0.04] text-gold-500")}>{ex}</span>
-          <span className="font-mono text-xs text-cream-200">{tk}</span>
-          <span className="ml-auto font-mono text-xs text-cream-50">{px !== null && px !== undefined ? curSym(cur) + num(px, 2, lang) : "-"}</span>
-          {ch !== null && ch !== undefined && <span className={cls("font-mono text-[10px]", upDown(ch))}>{pct(ch, 1, lang)}</span>}
-          <Copy size={11} className="text-cream-500 opacity-0 transition group-hover/l:opacity-100" />
+        <button key={tk} type="button" onClick={(e) => { e.stopPropagation(); copy(tk, lang); }} title={lang === "en" ? "Copy symbol" : "Kopiraj oznaku"}
+          className="group/l flex min-w-0 items-center gap-2 rounded-lg border border-ink-600 bg-ink-850/70 px-2.5 py-1.5 text-left transition hover:border-wine-500/60 hover:bg-ink-800">
+          <span className={cls("shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider", ex === "XETRA" ? "bg-gold-500/15 text-gold-400" : "bg-white/[0.04] text-gold-500")}>{ex}</span>
+          <span className="truncate font-mono text-xs text-cream-200">{tk}</span>
+          <span className="ml-auto shrink-0 font-mono text-xs text-cream-50">{px !== null && px !== undefined ? curSym(cur) + num(px, 2, lang) : "-"}</span>
+          {ch !== null && ch !== undefined && <span className={cls("shrink-0 font-mono text-[10px]", upDown(ch))}>{pct(ch, 1, lang)}</span>}
+          <Copy size={11} className="shrink-0 text-cream-400 opacity-55 transition group-hover/l:opacity-100 group-hover/l:text-wine-400" />
         </button>
       ))}
       {!compact && s.isin && (
@@ -77,32 +77,32 @@ export function StockCard({ s, i = 0, sectors }) {
   const t = useT();
   const { go } = useRoute();
   return (
-    <Card delay={Math.min(i, 8) * 0.04} onClick={() => go("/akcije/" + encodeURIComponent(s.ticker))} className="group flex flex-col p-4">
+    <Card delay={Math.min(i, 8) * 0.04} onClick={() => go("/akcije/" + encodeURIComponent(s.ticker))} className="group flex h-full min-w-0 flex-col overflow-hidden p-4">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge color={srcColor(s.sector || "ETF")}>{secName(s, lang, sectors)}</Badge>
             <TierBadge tier={s.tier} />
             {s.qual && <span className="rounded-full border border-gold-500/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold-400">{lang === "en" ? "opportunity" : "prilika"}</span>}
           </div>
-          <div className="mt-2 truncate font-display text-[1.1rem] font-semibold text-cream-50">{s.name}</div>
+          <div className="mt-2 truncate font-display text-[1.1rem] font-semibold text-cream-50"><span className="link-u">{s.name}</span></div>
         </div>
-        {s.opp !== undefined && <Gauge value={s.opp} size={48} />}
+        {s.opp !== undefined && <div className="shrink-0"><Gauge value={s.opp} size={48} /></div>}
       </div>
       <Brief s={s} />
       <Spark data={s.spark} height={56} className="mt-3" />
       <div className="mt-2"><Listings s={s} compact /></div>
-      <div className="mt-2 grid grid-cols-4 gap-1.5">
+      <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         {[[t("oneYear"), pct(s.r1y, 0, lang), s.r1y], [t("fromHigh"), s.dd !== undefined ? pct(s.dd, 0, lang) : "-", s.dd],
           [lang === "en" ? "target" : "cilj", pct(s.upside, 0, lang), s.upside], ["Fwd P/E", s.fpe ? num(s.fpe, 1, lang) : "-", null]].map(([l, v, c], k) => (
-          <div key={k} className="rounded-lg border border-ink-600 bg-ink-850/60 px-2 py-1.5 transition-colors group-hover:border-ink-500">
+          <div key={k} className="min-w-0 rounded-lg border border-ink-600 bg-ink-850/60 px-2 py-1.5 transition-colors group-hover:border-ink-500">
             <div className="truncate text-[9px] font-semibold uppercase tracking-wider text-cream-500">{l}</div>
-            <div className={cls("font-mono text-[13px]", c === null ? "text-cream-100" : upDown(c))}>{v}</div>
+            <div className={cls("truncate font-mono text-[13px]", c === null ? "text-cream-100" : upDown(c))}>{v}</div>
           </div>
         ))}
       </div>
-      <div className="mt-auto flex items-center justify-end pt-3 text-xs font-medium text-cream-400 transition-colors group-hover:text-cream-50">
-        {t("chartDetails")} <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+      <div className="mt-auto flex items-center justify-end pt-3 text-xs font-medium text-cream-400 transition-colors group-hover:text-wine-400">
+        {t("chartDetails")} <ChevronRight size={14} className="transition-transform group-hover:translate-x-1" />
       </div>
     </Card>
   );
@@ -186,7 +186,7 @@ export function OppCard({ s, prices, i = 0, compact = false, sectors, showChart 
   const st = s.setup_txt && s.setup_txt[lang];
   return (
     <Card delay={Math.min(i, 4) * 0.05} hover={false} glow={i < 3} className={cls("overflow-hidden p-5 md:p-6", i === 0 && "bg-ink-850")}>
-      <div className="flex items-start gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap sm:gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-bold text-ink-950">#{i + 1}</span>
@@ -249,9 +249,9 @@ export function ThemeCard({ th, i = 0, sectors }) {
   const app = useApp();
   const effects = Object.entries(th.effects).sort((a, b) => b[1] - a[1]);
   return (
-    <Card delay={i * 0.05} onClick={th.items?.length ? () => app.open(th.items[0]) : undefined} className="p-4">
+    <Card delay={i * 0.05} onClick={th.items?.length ? () => app.open(th.items[0]) : undefined} className="group flex h-full min-w-0 flex-col overflow-hidden p-4">
       <div className="flex items-start justify-between gap-3">
-        <div className="font-display text-[1.08rem] font-semibold text-cream-50">{lang === "en" ? th.en : th.sr}</div>
+        <div className="min-w-0 font-display text-[1.08rem] font-semibold text-cream-50"><span className="link-u">{lang === "en" ? th.en : th.sr}</span></div>
         <span className="shrink-0 rounded-full bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-gold-500">
           {th.n} · {th.prev ? `${num(th.ratio, 1, lang)}×` : lang === "en" ? "new" : "novo"}
         </span>

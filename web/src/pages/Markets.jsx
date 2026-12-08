@@ -41,8 +41,8 @@ export default function MarketsPage() {
       <PageHead
         title={L("Tržišta", "Markets")}
         sub={L(
-          "Dve pregledne table — zvanični makroekonomski pokazatelji (ECB, Fed, NBS) i ključni berzanski indeksi, valute i sirovine.",
-          "Two structured boards — official macroeconomic indicators (ECB, Fed, NBS) and key market indices, FX and commodities.",
+          "Zvanični makroekonomski pokazatelji (ECB, Fed, NBS) i ključni berzanski indeksi, valute i sirovine na jednom mestu.",
+          "Official macroeconomic indicators (ECB, Fed, NBS) and key market indices, FX and commodities in one place.",
         )}
         right={<ProvenanceBadge provenance={pricesProv} />}
       />
