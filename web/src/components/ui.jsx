@@ -44,8 +44,9 @@ export function Card({
       tabIndex={onClick ? 0 : undefined}
       className={cls(
         "spot relative rounded-2xl border",
+        hover && "spot-hover",
         !hover && "hover:border-ink-600",
-        onClick && "cursor-pointer",
+        onClick && "spot-clickable cursor-pointer",
         className,
       )}
       {...rest}
@@ -64,7 +65,7 @@ export function SplitText({ text, className = "" }) {
 }
 
 export function TabPanel({ k, children }) {
-  return <div key={k}>{children}</div>;
+  return <div key={k} className="fn-page-enter">{children}</div>;
 }
 
 export function BackToTop() {

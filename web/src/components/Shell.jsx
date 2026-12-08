@@ -27,38 +27,51 @@ const CommandPalette = lazy(() => import("./CommandPalette"));
 export const RouteCtx = createContext(null);
 export const useRoute = () => useContext(RouteCtx);
 
-// Sedam jasnih celina aplikacije.
+// Četiri glavne celine u bočnom meniju + Podešavanja u dnu.
 export const GROUPS = [
-  { key: "today", label: ["Danas", "Today"], icon: Home, pages: [["", ["Danas", "Today"], Home]] },
+  {
+    key: "today",
+    label: ["Danas", "Today"],
+    icon: Home,
+    pages: [
+      ["", ["Danas", "Today"], Home, ["Jutarnji brifing i kalendar događaja", "Morning briefing and event calendar"]],
+      ["vesti", ["Vesti", "News"], Newspaper, ["Najvažnije vesti po rubrikama", "Top stories by section"]],
+      ["pregled", ["Pregled perioda", "Period review"], CalendarRange, ["Šta se desilo za dan, nedelju ili mesec", "What happened over a day, week or month"]],
+      ["arhiva", ["Arhiva", "Archive"], Archive, ["Starije mesečne vesti i sačuvane stavke", "Older monthly archives and saved items"]],
+    ],
+  },
   {
     key: "markets",
     label: ["Tržišta", "Markets"],
     icon: LineChart,
     pages: [
-      ["trzista", ["Pregled tržišta", "Market overview"], LineChart, ["Indeksi, valute, zlato i prinosi", "Indices, FX, gold and yields"]],
-      ["vesti", ["Vesti", "News"], Newspaper, ["Najvažnije vesti po rubrikama", "Top stories by section"]],
-      ["pregled", ["Pregled perioda", "Period review"], CalendarRange, ["Šta se desilo za dan, nedelju ili mesec", "What happened over a day, week or month"]],
+      ["trzista", ["Pregled i makro", "Overview & macro"], LineChart, ["Makro tabla, indeksi, valute i zlato", "Macro board, indices, FX and gold"]],
+      ["akcije", ["Akcije i ETF", "Stocks & ETFs"], TrendingUp, ["Katalog akcija i ETF-ova sa ocenama", "Stocks and ETFs catalog with scores"]],
       ["indikatori", ["Pokazatelji", "Metrics"], Activity, ["Šta znači svaki pokazatelj i kako se koristi", "What each metric means and how it is used"]],
     ],
   },
   { key: "portfolio", label: ["Portfolio", "Portfolio"], icon: Briefcase, pages: [["portfolio", ["Portfolio", "Portfolio"], Briefcase]] },
-  { key: "stocks", label: ["Akcije i ETF", "Stocks & ETFs"], icon: TrendingUp, pages: [["akcije", ["Akcije i ETF", "Stocks & ETFs"], TrendingUp]] },
   { key: "research", label: ["Istraživanja", "Research"], icon: FlaskConical, pages: [["istrazivanja", ["Istraživanja", "Research"], FlaskConical]] },
-  { key: "archive", label: ["Arhiva", "Archive"], icon: Archive, pages: [["arhiva", ["Arhiva", "Archive"], Archive]] },
-  { key: "settings", label: ["Podešavanja", "Settings"], icon: Settings, pages: [["podesavanja", ["Podešavanja", "Settings"], Settings]] },
 ];
+
+export const SETTINGS_GROUP = {
+  key: "settings",
+  label: ["Podešavanja", "Settings"],
+  icon: Settings,
+  pages: [["podesavanja", ["Podešavanja", "Settings"], Settings]],
+};
+
+const ALL_GROUPS = [...GROUPS, SETTINGS_GROUP];
 
 export const NAV = [
   ["", "home", Home],
   ["trzista", "markets", LineChart],
   ["portfolio", "portfolio", Briefcase],
-  ["akcije", "stocks", TrendingUp],
   ["istrazivanja", "research", FlaskConical],
-  ["arhiva", "archive", Archive],
   ["podesavanja", "settings", Settings],
 ];
 
-export const groupOf = (page) => GROUPS.find((g) => g.pages.some(([p]) => p === page)) || GROUPS[0];
+export const groupOf = (page) => ALL_GROUPS.find((g) => g.pages.some(([p]) => p === page)) || GROUPS[0];
 
 function SubNav({ group, cur, go, lang }) {
   if (!group || group.pages.length < 2) return null;
@@ -198,7 +211,7 @@ function Ticker() {
   );
 }
 
-const MOBILE_TABS = GROUPS.slice(0, 5);
+const MOBILE_TABS = GROUPS;
 
 export default function Shell({ children }) {
   const t = useT();
@@ -224,11 +237,13 @@ export default function Shell({ children }) {
 
   const cur = route.page;
   const curGroup = groupOf(cur);
-  const navItems = GROUPS.map((g) => ({
-    label: lang === "en" ? g.label[1] : g.label[0],
-    icon: g.icon,
-    path: g.pages[0][0],
-  }));
+  const navItems = ALL_GROUPS.flatMap((g) =>
+    g.pages.map(([p, l, icon]) => ({
+      label: lang === "en" ? l[1] : l[0],
+      icon: icon || g.icon,
+      path: p,
+    })),
+  );
 
   const anyStale = meta?.datasets && Object.values(meta.datasets).some((d) => d && d.stale);
 
@@ -252,51 +267,45 @@ export default function Shell({ children }) {
           <kbd className="rounded border border-ink-500 px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
         </button>
 
-        <nav aria-label={lang === "en" ? "Main navigation" : "Glavna navigacija"} className="flex flex-col gap-0.5">
+        <nav aria-label={lang === "en" ? "Main navigation" : "Glavna navigacija"} className="flex flex-col gap-1">
           {GROUPS.map((g) => {
             const on = curGroup && curGroup.key === g.key;
             const Icon = g.icon;
             return (
-              <div key={g.key}>
-                <button
-                  type="button"
-                  onClick={() => go("/" + g.pages[0][0])}
-                  aria-current={on ? "page" : undefined}
-                  className={cls(
-                    "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
-                    on
-                      ? "bg-wine-900/70 text-wine-400"
-                      : "text-cream-300 hover:bg-ink-800 hover:text-cream-50",
-                  )}
-                >
-                  <Icon size={17} className="shrink-0" />
-                  <span>{lang === "en" ? g.label[1] : g.label[0]}</span>
-                </button>
-                {on && g.pages.length > 1 && (
-                  <div className="ml-5 mt-1 flex flex-col gap-0.5 border-l border-ink-600 pl-3">
-                    {g.pages.map(([p, l]) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => go("/" + p)}
-                        className={cls(
-                          "rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors",
-                          cur === p
-                            ? "font-semibold text-cream-50"
-                            : "text-cream-400 hover:bg-ink-800 hover:text-cream-100",
-                        )}
-                      >
-                        {lang === "en" ? l[1] : l[0]}
-                      </button>
-                    ))}
-                  </div>
+              <button
+                key={g.key}
+                type="button"
+                onClick={() => go("/" + g.pages[0][0])}
+                aria-current={on ? "page" : undefined}
+                className={cls(
+                  "nav-item flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
+                  on
+                    ? "is-active bg-wine-900/70 text-wine-400"
+                    : "text-cream-300 hover:bg-ink-800 hover:text-cream-50",
                 )}
-              </div>
+              >
+                <Icon size={17} className="shrink-0" />
+                <span>{lang === "en" ? g.label[1] : g.label[0]}</span>
+              </button>
             );
           })}
         </nav>
 
-        <div className="mt-auto space-y-3 border-t border-ink-600 pt-4">
+        <div className="mt-auto space-y-3 border-t border-ink-600 pt-3">
+          <button
+            type="button"
+            onClick={() => go("/podesavanja")}
+            aria-current={cur === "podesavanja" ? "page" : undefined}
+            className={cls(
+              "nav-item flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium",
+              cur === "podesavanja"
+                ? "is-active bg-wine-900/70 text-wine-400"
+                : "text-cream-300 hover:bg-ink-800 hover:text-cream-50",
+            )}
+          >
+            <Settings size={17} className="shrink-0" />
+            <span>{lang === "en" ? "Settings" : "Podešavanja"}</span>
+          </button>
           <div className="flex items-center justify-between gap-2">
             <LangSwitch />
             <ThemeSwitch compact />
@@ -336,19 +345,6 @@ export default function Shell({ children }) {
           <LangSwitch />
           <button
             type="button"
-            onClick={() => go("/arhiva")}
-            aria-label={lang === "en" ? "Archive" : "Arhiva"}
-            className={cls(
-              "grid h-9 w-9 place-items-center rounded-lg border",
-              cur === "arhiva"
-                ? "border-wine-500 bg-wine-900/70 text-wine-400"
-                : "border-ink-600 bg-ink-850 text-cream-200",
-            )}
-          >
-            <Archive size={16} />
-          </button>
-          <button
-            type="button"
             onClick={() => go("/podesavanja")}
             aria-label={lang === "en" ? "Settings" : "Podešavanja"}
             className={cls(
@@ -369,7 +365,7 @@ export default function Shell({ children }) {
             <Ticker />
           </div>
           <SubNav group={curGroup} cur={cur} go={go} lang={lang} />
-          <div>{children}</div>
+          <div key={cur} className="fn-page-enter">{children}</div>
         </div>
       </main>
 
@@ -378,7 +374,7 @@ export default function Shell({ children }) {
         aria-label={lang === "en" ? "Mobile navigation" : "Mobilna navigacija"}
         className="fixed inset-x-0 bottom-0 z-50 border-t border-ink-600 bg-ink-900 pb-[max(6px,env(safe-area-inset-bottom))] lg:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-5 px-1">
+        <div className="mx-auto grid max-w-md grid-cols-4 px-1">
           {MOBILE_TABS.map((g) => {
             const on = curGroup && curGroup.key === g.key;
             const Icon = g.icon;

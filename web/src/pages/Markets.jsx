@@ -1,21 +1,31 @@
-import { ArrowRight, Landmark, TrendingDown, TrendingUp } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Landmark, LineChart, TrendingDown, TrendingUp } from "lucide-react";
 import { useLang } from "../lib/i18n";
 import { cls, num } from "../lib/fmt";
 import { getMeta, useData } from "../lib/data";
 import { MARKET_BY_NAME, MARKET_INFO } from "../lib/markets";
 import { PageHead, useRoute } from "../components/Shell";
-import { Card, ProvenanceBadge, SectionTitle, Skeleton } from "../components/ui";
+import { Card, Chip, ProvenanceBadge, SectionTitle, Skeleton } from "../components/ui";
 
 const MACRO_GROUPS = [
-  { key: "rates", sr: "Kamatne stope centralnih banaka", en: "Central bank policy rates" },
-  { key: "inflation", sr: "Inflacija (međugodišnja)", en: "Inflation (YoY)" },
-  { key: "fx", sr: "Zvanični kurs", en: "Official exchange rate" },
-  { key: "yields", sr: "Prinosi na 10-godišnje obveznice", en: "10-year government bond yields" },
+  { key: "all", sr: "Sve", en: "All" },
+  { key: "rates", sr: "Kamatne stope", en: "Policy rates" },
+  { key: "inflation", sr: "Inflacija", en: "Inflation" },
+  { key: "fx", sr: "Kurs", en: "FX" },
+  { key: "yields", sr: "Obveznice 10G", en: "10Y Yields" },
 ];
+
+const GROUP_BADGE = {
+  rates: ["Kamatna stopa", "Policy rate"],
+  inflation: ["Inflacija", "Inflation"],
+  fx: ["Kurs", "FX"],
+  yields: ["Prinos 10G", "10Y Yield"],
+};
 
 export default function MarketsPage() {
   const { lang } = useLang();
   const { go } = useRoute();
+  const [macroTab, setMacroTab] = useState("all");
   const meta = getMeta() || {};
   const markets = meta.markets || [];
   const pricesProv = meta.datasets?.prices;
@@ -24,87 +34,115 @@ export default function MarketsPage() {
   const L = (sr, en) => (lang === "en" ? en : sr);
   const nameEn = { "Zlato $": "Gold $", "US 10g %": "US 10y %" };
   const indicators = (macroDoc && macroDoc.indicators) || [];
+  const visibleMacro = macroTab === "all" ? indicators : indicators.filter((x) => x.group === macroTab);
 
   return (
-    <div className="space-y-8">
+    <div className="fn-page-enter space-y-8">
       <PageHead
         title={L("Tržišta", "Markets")}
         sub={L(
-          "Makroekonomska tabla (ECB, Fed, NBS, inflacija, zvanični kurs) i ključni berzanski indeksi sa izvorom i datumom objave.",
-          "Macroeconomic board (ECB, Fed, NBS, inflation, official FX) and key market indices with sources and release dates.",
+          "Dve pregledne table — zvanični makroekonomski pokazatelji (ECB, Fed, NBS) i ključni berzanski indeksi, valute i sirovine.",
+          "Two structured boards — official macroeconomic indicators (ECB, Fed, NBS) and key market indices, FX and commodities.",
         )}
         right={<ProvenanceBadge provenance={pricesProv} />}
       />
 
-      {/* Makro tabla */}
+      {/* 1. Jedinstvena makro tabla */}
       <section>
         <SectionTitle
           action={macroDoc?.provenance ? <ProvenanceBadge provenance={macroDoc.provenance} /> : null}
         >
           <span className="inline-flex items-center gap-2">
             <Landmark size={18} className="text-wine-400" />
-            {L("Makro tabla", "Macro board")}
+            {L("Makroekonomska tabla", "Macroeconomic board")}
           </span>
         </SectionTitle>
 
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          {MACRO_GROUPS.map((grp) => (
+            <Chip key={grp.key} active={macroTab === grp.key} onClick={() => setMacroTab(grp.key)}>
+              {lang === "en" ? grp.en : grp.sr}
+            </Chip>
+          ))}
+        </div>
+
         {!macroDoc ? (
-          <Skeleton className="h-44" />
+          <Skeleton className="h-56" />
         ) : (
-          <div className="space-y-4">
-            {MACRO_GROUPS.map((grp) => {
-              const rows = indicators.filter((x) => x.group === grp.key);
-              if (!rows.length) return null;
-              return (
-                <div key={grp.key}>
-                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-cream-400">
-                    {lang === "en" ? grp.en : grp.sr}
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {rows.map((ind) => (
-                      <Card key={ind.id} hover={false} className="flex flex-col justify-between gap-2.5 p-4">
-                        <div className="text-xs font-medium text-cream-300">
+          <Card hover={false} className="overflow-hidden">
+            <div className="divide-y divide-ink-600/80">
+              {visibleMacro.map((ind) => {
+                const badge = GROUP_BADGE[ind.group];
+                return (
+                  <div
+                    key={ind.id}
+                    className="row-accent flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 md:px-5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium text-cream-100">
                           {lang === "en" ? ind.label_en : ind.label_sr}
-                        </div>
-                        <div className="font-mono text-2xl font-semibold text-cream-50">
-                          {ind.display || L("Nedostupno", "Unavailable")}
-                        </div>
-                        <div className="border-t border-ink-600 pt-2">
-                          <ProvenanceBadge
-                            compact
-                            source={ind.source}
-                            updatedAt={ind.date || ind.updated_at}
-                            stale={ind.stale}
-                            staleReason={ind.stale_reason}
-                          />
-                        </div>
-                      </Card>
-                    ))}
+                        </span>
+                        {badge && macroTab === "all" && (
+                          <span className="rounded-md border border-ink-600 bg-ink-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-cream-400">
+                            {lang === "en" ? badge[1] : badge[0]}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1">
+                        <ProvenanceBadge
+                          compact
+                          source={ind.source}
+                          updatedAt={ind.date || ind.updated_at}
+                          stale={ind.stale}
+                          staleReason={ind.stale_reason}
+                        />
+                      </div>
+                    </div>
+                    <div className="shrink-0 font-mono text-xl font-semibold tabular-nums text-cream-50 sm:text-right sm:text-2xl">
+                      {ind.display || L("Nedostupno", "Unavailable")}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </Card>
         )}
       </section>
 
-      {/* Berzanski indeksi, valute, zlato */}
+      {/* 2. Jedinstvena tabla indeksa, valuta i sirovina */}
       <section>
-        <SectionTitle>{L("Indeksi, valute i sirovine", "Indices, FX & commodities")}</SectionTitle>
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {markets.map((m, idx) => {
-            const tk = m.t || MARKET_BY_NAME[m.n];
-            const info = tk ? MARKET_INFO[tk] : null;
-            const up = m.ch >= 0;
-            return (
-              <Card
-                key={tk || idx}
-                onClick={tk ? () => go("/akcije/" + encodeURIComponent(tk)) : undefined}
-                className="flex flex-col justify-between gap-3 p-4"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold uppercase tracking-wide text-cream-400">
-                      {lang === "en" ? nameEn[m.n] || m.n : m.n}
+        <SectionTitle>
+          <span className="inline-flex items-center gap-2">
+            <LineChart size={18} className="text-wine-400" />
+            {L("Indeksi, valute i sirovine", "Indices, FX & commodities")}
+          </span>
+        </SectionTitle>
+
+        <Card hover={false} className="overflow-hidden">
+          <div className="divide-y divide-ink-600/80">
+            {markets.map((m, idx) => {
+              const tk = m.t || MARKET_BY_NAME[m.n];
+              const info = tk ? MARKET_INFO[tk] : null;
+              const up = m.ch >= 0;
+              return (
+                <button
+                  key={tk || idx}
+                  type="button"
+                  onClick={tk ? () => go("/akcije/" + encodeURIComponent(tk)) : undefined}
+                  disabled={!tk}
+                  className="row-accent group flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-all md:px-5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-cream-50 transition-colors group-hover:text-wine-400">
+                        {lang === "en" ? nameEn[m.n] || m.n : m.n}
+                      </span>
+                      {m.stale && (
+                        <span className="rounded bg-wine-900/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-wine-400">
+                          {L("Kasni", "Stale")}
+                        </span>
+                      )}
                     </div>
                     {info && (
                       <div className="mt-0.5 truncate text-xs text-cream-400">
@@ -112,64 +150,30 @@ export default function MarketsPage() {
                       </div>
                     )}
                   </div>
-                  {up ? (
-                    <TrendingUp size={16} className="shrink-0 text-up" />
-                  ) : (
-                    <TrendingDown size={16} className="shrink-0 text-down" />
-                  )}
-                </div>
 
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-mono text-2xl font-semibold text-cream-50">
-                    {num(m.v, m.dec, lang)}
-                  </span>
-                  <span className={cls("font-mono text-sm font-semibold", up ? "text-up" : "text-down")}>
-                    {up ? "+" : ""}
-                    {num(m.ch * 100, 2, lang)}%
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-ink-600 pt-2.5">
-                  <ProvenanceBadge
-                    compact
-                    source={m.source || pricesProv?.source || "Yahoo Finance"}
-                    updatedAt={m.updated_at || pricesProv?.updated_at}
-                    stale={m.stale}
-                  />
-                  {tk && (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-wine-400">
-                      {L("Grafikon", "Chart")} <ArrowRight size={12} />
-                    </span>
-                  )}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="pt-2">
-        <SectionTitle>{L("Brzi prelazi", "Quick links")}</SectionTitle>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Card onClick={() => go("/vesti")} className="p-4">
-            <div className="font-semibold text-cream-50">{L("Najnovije vesti", "Latest news")}</div>
-            <p className="mt-1 text-xs text-cream-400">
-              {L("Filtriraj vesti po rubrikama, izvorima i jeziku.", "Filter news by section, source and language.")}
-            </p>
-          </Card>
-          <Card onClick={() => go("/pregled")} className="p-4">
-            <div className="font-semibold text-cream-50">{L("Pregled perioda", "Period review")}</div>
-            <p className="mt-1 text-xs text-cream-400">
-              {L("Sažeci za 1, 7, 30, 60, 90 i 180 dana.", "Digests across 1, 7, 30, 60, 90 and 180 days.")}
-            </p>
-          </Card>
-          <Card onClick={() => go("/indikatori")} className="p-4">
-            <div className="font-semibold text-cream-50">{L("Pokazatelji i formule", "Metrics & formulas")}</div>
-            <p className="mt-1 text-xs text-cream-400">
-              {L("Objašnjenja P/E, ROE, margina i bodovanja.", "Explanations of P/E, ROE, margins and scoring.")}
-            </p>
-          </Card>
-        </div>
+                  <div className="flex shrink-0 items-center gap-4 tabular-nums">
+                    <div className="text-right">
+                      <div className="font-mono text-base font-semibold text-cream-50 md:text-lg">
+                        {num(m.v, m.dec, lang)}
+                      </div>
+                      <div className={cls("inline-flex items-center justify-end gap-1 font-mono text-xs font-semibold", up ? "text-up" : "text-down")}>
+                        {up ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                        {up ? "+" : ""}
+                        {num(m.ch * 100, 2, lang)}%
+                      </div>
+                    </div>
+                    {tk && (
+                      <ArrowRight
+                        size={15}
+                        className="shrink-0 text-cream-500 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-wine-400"
+                      />
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
       </section>
     </div>
   );
