@@ -7,7 +7,7 @@
 import os
 import re
 
-TR_VERSION = "14"
+TR_VERSION = "15"
 
 _EN = [
     # reklamna napomena sa sajtova (nije deo vesti)
@@ -90,6 +90,27 @@ _EN = [
     (r"\bmulls\b", "is considering"), (r"\bslams\b", "sharply criticizes"), (r"\bslammed\b", "sharply criticized"),
     (r"\bgreenback\b", "US dollar"), (r"\bthe Street\b", "analysts"), (r"\bMagnificent Seven\b", "seven largest US tech companies"),
     (r"\bdoubles down on\b", "increases its commitment to"), (r"\bbets big on\b", "invests heavily in"), (r"\bbets on\b", "counts on"),
+    # finansijski izrazi koje Google prevodi bukvalno i besmisleno ("sastanak o politici", "tržišta se trguju")
+    (r"\b(?:markets?|stocks?|equities) (?:are )?trad(?:e|ing) in a cautious (?:environment|mood|tone)\b", "investors are cautious on the markets"),
+    (r"\b(?:markets?|stocks?|equities) (?:are )?trad(?:e|ing) (?:higher|up)\b", "stock prices are rising"),
+    (r"\b(?:markets?|stocks?|equities) (?:are )?trad(?:e|ing) (?:lower|down)\b", "stock prices are falling"),
+    (r"\b(?:markets?|stocks?|equities) (?:are )?trad(?:e|ing) (?:flat|sideways)\b", "stock prices are mostly unchanged"),
+    (r"\b(?:markets?|stocks?|equities) (?:are )?trad(?:e|ing) mixed\b", "stock markets are mixed"),
+    (r"\b(?:monetary )?policy meetings?\b", "central bank interest rate meeting"),
+    (r"\b(?:monetary )?policy decisions?\b", "interest rate decision"),
+    (r"\bpolicy rates?\b", "benchmark interest rate"),
+    (r"\bpolicy (?:path|outlook|stance)\b", "interest rate outlook"),
+    (r"\b(?:monetary )?policy tightening\b", "raising interest rates"),
+    (r"\b(?:monetary )?policy easing\b", "lowering interest rates"),
+    (r"\brate[- ]cuts?\b", "interest rate reduction"),
+    (r"\ball[- ]time highs?\b", "record high"),
+    (r"\bprice targets?\b", "target share price"),
+    (r"\btop[- ]line\b", "revenue"),
+    (r"\bbottom[- ]line\b", "net profit"),
+    (r"\bprofit[- ]taking\b", "selling to lock in gains"),
+    (r"\bon the sidelines\b", "waiting cautiously"),
+    (r"\bin the green\b", "higher"),
+    (r"\bbeat on (revenue|earnings|sales|profit|EPS)\b", r"exceeded expectations for \1"),
 ]
 _EN = [(re.compile(p, re.I), r) for p, r in _EN]
 
@@ -159,6 +180,46 @@ _SR = [
     (r"\s*Ovaj post (?:može da sadrži|može sadržati|može sadržavati) linkove (?:naših )?sponzora i (?:filijala|partnera),? a [\w .&-]+ (?:može da dobije|može dobiti) nadoknadu za (?:radnje|akcije) preduzete preko njih\.?", ""),
     (r"^Opinion\s*\|\s*", "Mišljenje: "), (r"^Mišljenje\s*\|\s*", "Mišljenje: "),
     (r"\bakcij(e|a|ama) AI-(?:linked|related)\w*", r"akcij\1 kompanija iz oblasti veštačke inteligencije"), (r"\bAI-(?:linked|related|driven)\w*", "AI"),
+    # bukvalni finansijski kalkovi iz engleskog ("tržišta se trguju", "sastanak o politici", "osnovne tačke")
+    (r"\btržišta se trguju u opreznom okruženju\b", "na tržištima vlada oprez"),
+    (r"\btržište se trguje u opreznom okruženju\b", "na tržištu vlada oprez"),
+    (r"\btržišta se trguju oprezno\b", "trgovanje na tržištima je oprezno"),
+    (r"\btržišta se trguju više\b", "tržišta beleže rast"),
+    (r"\btržišta se trguju niže\b", "tržišta beleže pad"),
+    (r"\btržišta se trguju mešovito\b", "kretanja na tržištima su mešovita"),
+    (r"\btržišta se trguju\b", "na tržištima se trguje"),
+    (r"\btržište se trguje\b", "na tržištu se trguje"),
+    (r"\bakcije se trguju više\b", "akcije beleže rast"),
+    (r"\bakcije se trguju niže\b", "akcije beleže pad"),
+    (r"\b(čekaju|očekuju|prate|pred|uoči)\s+završni sastanak o politici\b", r"\1 završnu sednicu o kamatnim stopama"),
+    (r"\b(čekaju|očekuju|prate|pred|uoči)\s+poslednji sastanak o politici\b", r"\1 poslednju sednicu o kamatnim stopama"),
+    (r"\b(čekaju|očekuju|prate|pred|uoči)\s+predstojeći sastanak o politici\b", r"\1 predstojeću sednicu o kamatnim stopama"),
+    (r"\b(čekaju|očekuju|prate|pred|uoči)\s+sledeći sastanak o politici\b", r"\1 sledeću sednicu o kamatnim stopama"),
+    (r"\b(čekaju|očekuju|prate|pred|uoči)\s+naredni sastanak o politici\b", r"\1 narednu sednicu o kamatnim stopama"),
+    (r"\b(čekaju|očekuju|prate|pred|uoči)\s+sastanak o politici\b", r"\1 sednicu o kamatnim stopama"),
+    (r"\bzavršni sastanak o politici\b", "završna sednica o kamatnim stopama"),
+    (r"\bposlednji sastanak o politici\b", "poslednja sednica o kamatnim stopama"),
+    (r"\bpredstojeći sastanak o politici\b", "predstojeća sednica o kamatnim stopama"),
+    (r"\bsledeći sastanak o politici\b", "sledeća sednica o kamatnim stopama"),
+    (r"\bnaredni sastanak o politici\b", "naredna sednica o kamatnim stopama"),
+    (r"\bsastanak o politici\b", "sednica o kamatnim stopama"),
+    (r"\bsastanka o politici\b", "sednice o kamatnim stopama"),
+    (r"\bsastanku o politici\b", "sednici o kamatnim stopama"),
+    (r"\bodluk(a|e|u|i|om) o politici\b", r"odluk\1 o kamatnim stopama"),
+    (r"\bstop(a|e|u|i) politike\b", r"referentn\1 kamatn\1 stop\1"),
+    (r"\bosnovnih tačaka\b", "baznih poena"),
+    (r"\bosnovne tačke\b", "bazna poena"),
+    (r"\bosnovna tačka\b", "bazni poen"),
+    (r"\bvisin(a|u|i|e) svih vremena\b", "istorijski maksimum"),
+    (r"\bnajviš(i|a|e) nivo svih vremena\b", "istorijski maksimum"),
+    (r"\bcilj cene\b", "ciljna cena"),
+    (r"\bcilja cene\b", "ciljne cene"),
+    (r"\bu zelenom\b", "u plusu"),
+    (r"\bu crvenom\b", "u minusu"),
+    (r"\buzimanje profita\b", "realizacija dobiti"),
+    (r"\buzimaju profit\b", "realizuju dobit"),
+    (r"\bgornja linija\b", "prihod"),
+    (r"\bdonja linija\b", "neto dobit"),
 ]
 _SR = [(re.compile(p, re.I) if not isinstance(p, re.Pattern) else p, r) for p, r in _SR]
 

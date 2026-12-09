@@ -50,7 +50,9 @@ def gen(prompt, max_tokens=300, json_mode=False, ctx=4096):
 
 _RULES = ("Rules: use ONLY facts stated in the text. Keep every number, percentage, date and amount exactly as written. "
           "Keep names of people and companies exactly as written. No opinions, no advice, no information that is not in the text. "
-          "Plain, clear sentences. Never use semicolons.")
+          "Plain, clear sentences without market jargon (write 'interest rate meeting' instead of 'policy meeting', "
+          "'investors are cautious' instead of 'markets trade in a cautious environment', 'stock prices rose' instead of 'equities traded higher') "
+          "so translations into Serbian read naturally. Never use semicolons.")
 
 
 def news_brief(title, text):

@@ -236,6 +236,13 @@ def test_public_instruments_has_no_delisted_lcuw_or_splg():
 def test_translate_fix_rules_enforced():
     assert "high inflation" in translate_fix.simplify_en("Hot inflation weighed on stocks.").lower()
     assert "slowdown without a recession" in translate_fix.simplify_en("Economists expect a soft landing.").lower()
+    simplified = translate_fix.simplify_en("Markets trade in a cautious environment ahead of the final policy meeting.").lower()
+    assert "investors are cautious" in simplified
+    assert "central bank interest rate meeting" in simplified
     polished = translate_fix.polish_sr("Inflacija je porasla; tržišta su pala — očekuje se reakcija.")
     assert ";" not in polished
     assert "—" not in polished
+    natural = translate_fix.polish_sr("Tržišta se trguju u opreznom okruženju dok investitori čekaju završni sastanak o politici i smanjenje od 25 osnovnih tačaka.")
+    assert "Na tržištima vlada oprez" in natural
+    assert "čekaju završnu sednicu o kamatnim stopama" in natural
+    assert "25 baznih poena" in natural
